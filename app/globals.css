@@ -1,26 +1,35 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-sofi-blue: #00a7e1;
+  --color-sofi-blue-dark: #008fc0;
+  --color-sofi-hero: #5897ba;
+  --color-sofi-link: #0077c5;
+  --color-sofi-plus: #1f1648;
+  --color-sofi-plus-pill: #3a2870;
+  --color-sofi-ink: #161616;
+  --color-sofi-muted: #6a6a6a;
+  --color-sofi-border: #e4e4e4;
+  --color-sofi-page: #f8f7f3;
+  --color-sofi-footer: #f1f0ec;
+  --font-sans: var(--font-sofi), ui-sans-serif, system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  min-height: 100vh;
+  background: #ffffff;
+  color: var(--color-sofi-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
 }

@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id
+  name      String
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
+
+model SplitEvent {
+  id                  String   @id
+  creatorId           String
+  title               String
+  totalAmountCents    Int
+  source              String
+  sourceTransactionId String?
+  receiptImageRef     String?
+  note                String?
+  dueDate             DateTime?
+  status              String
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  items        SplitItem[]
+  participants Participant[]
+  auditEvents  AuditEvent[]
+}
+
+model SplitItem {
+  id                     String  @id
+  splitEventId           String
+  description            String
+  amountCents            Int
+  assignedParticipantIds String // JSON array of participant ids
+  note                   String?
+
+  splitEvent SplitEvent @relation(fields: [splitEventId], references: [id], onDelete: Cascade)
+
+  @@index([splitEventId])
+}
+
+model Participant {
+  id                 String    @id
+  splitEventId       String
+  userId             String?
+  externalContactRef String?
+  amountOwedCents    Int
+  amountPaidCents    Int       @default(0)
+  status             String
+  paymentMode        String?
+  acceptedAt         DateTime?
+  settledAt          DateTime?
+
+  splitEvent     SplitEvent      @relation(fields: [splitEventId], references: [id], onDelete: Cascade)
+  paymentRecords PaymentRecord[]
+
+  @@index([splitEventId])
+  @@index([userId])
+}
+
+model PaymentRecord {
+  id                  String   @id
+  participantId       String
+  amountCents         Int
+  payoutMethod        String
+  ledgerTransactionId String
+  timestamp           DateTime @default(now())
+
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@index([participantId])
+}
+
+model AuditEvent {
+  id           String   @id
+  splitEventId String
+  actorId      String
+  action       String
+  timestamp    DateTime @default(now())
+  metadata     String   @default("{}") // JSON
+
+  splitEvent SplitEvent @relation(fields: [splitEventId], references: [id], onDelete: Cascade)
+
+  @@index([splitEventId])
+}
