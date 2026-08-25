@@ -47,7 +47,11 @@ function SofiLogo() {
 export function SofiHeader() {
   const pathname = usePathname();
   const active =
-    pathname === "/split" || pathname.startsWith("/split/")
+    pathname === "/split" ||
+    pathname.startsWith("/split/") ||
+    pathname.startsWith("/option-a") ||
+    pathname.startsWith("/option-b") ||
+    pathname.startsWith("/option-c")
       ? "split"
       : pathname === "/"
         ? "home"
