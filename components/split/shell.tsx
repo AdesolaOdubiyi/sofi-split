@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { usePathname } from "next/navigation";
 import { PrimaryButton, SecondaryButton } from "@/components/ui";
 
 function pillClass(active: boolean) {
@@ -14,39 +13,6 @@ function pillClass(active: boolean) {
   ].join(" ");
 }
 
-function SplitNavPills() {
-  const pathname = usePathname();
-  const search = useSearchParams();
-  const mode = search.get("mode");
-
-  const onTracker =
-    pathname === "/split" ||
-    (pathname.startsWith("/split/") &&
-      !pathname.startsWith("/split/create") &&
-      !pathname.startsWith("/split/external-pay"));
-  const onCreateImmediate =
-    pathname.startsWith("/split/create") && mode !== "future";
-  const onCreateFuture =
-    pathname.startsWith("/split/create") && mode === "future";
-
-  return (
-    <div className="ml-auto flex flex-wrap gap-2">
-      <Link href="/split" className={pillClass(onTracker)}>
-        Tracker
-      </Link>
-      <Link href="/split/create" className={pillClass(onCreateImmediate)}>
-        Split This
-      </Link>
-      <Link
-        href="/split/create?mode=future"
-        className={pillClass(onCreateFuture)}
-      >
-        Future
-      </Link>
-    </div>
-  );
-}
-
 export function SplitShell({
   children,
   hideChrome = false,
@@ -54,25 +20,27 @@ export function SplitShell({
   children: React.ReactNode;
   hideChrome?: boolean;
 }) {
+  const pathname = usePathname();
   if (hideChrome) return <>{children}</>;
+
+  const onTracker =
+    pathname === "/split" ||
+    (pathname.startsWith("/split/") && !pathname.startsWith("/split/create"));
+  const onCreate = pathname.startsWith("/split/create");
+
   return (
     <div className="min-h-[calc(100vh-56px)] bg-paper text-ink">
       <div className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-6 py-2.5 lg:px-10">
-          <p className="text-xs font-semibold text-muted">
-            SoFi Split · demo — use persona switcher in the header
-          </p>
-          <Suspense
-            fallback={
-              <div className="ml-auto flex flex-wrap gap-2">
-                <span className={pillClass(false)}>Tracker</span>
-                <span className={pillClass(false)}>Split This</span>
-                <span className={pillClass(false)}>Future</span>
-              </div>
-            }
-          >
-            <SplitNavPills />
-          </Suspense>
+          <p className="text-sm font-semibold text-ink">Split</p>
+          <div className="ml-auto flex flex-wrap gap-2">
+            <Link href="/split" className={pillClass(onTracker)}>
+              Tracker
+            </Link>
+            <Link href="/split/create" className={pillClass(onCreate)}>
+              New split
+            </Link>
+          </div>
         </div>
       </div>
       {children}

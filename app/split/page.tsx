@@ -2,41 +2,29 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { SplitShell, PrimaryButton } from "@/components/split/shell";
+import { SplitShell, PrimaryButton, SecondaryButton } from "@/components/split/shell";
 import { Money, StatusPill } from "@/components/split/bits";
 import { Card, Metric, PageHeader, Banner } from "@/components/ui";
-import { fetchTracker } from "@/lib/api/client";
+import { fetchTracker, resetDemoApi } from "@/lib/api/client";
 import type { TrackerEntry, TrackerView } from "@/domain/split/types";
 import {
   ParticipantStatus,
   SplitEventStatus,
 } from "@/domain/split/types";
 
-type TabId = keyof TrackerView | "all";
+type TabId = "all" | "owedToYou" | "youOwe" | "settled";
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "all", label: "All" },
-  { id: "owedToYou", label: "Owed to You" },
-  { id: "youOwe", label: "You Owe" },
-  { id: "scheduled", label: "Scheduled" },
+  { id: "owedToYou", label: "Owed to you" },
+  { id: "youOwe", label: "You owe" },
   { id: "settled", label: "Settled" },
-  { id: "cancelledOrDisputed", label: "Cancelled" },
 ];
 
 function statusTone(entry: TrackerEntry) {
   if (entry.status === SplitEventStatus.SETTLED) return "success" as const;
   if (entry.status === SplitEventStatus.PARTIALLY_PAID) return "warning" as const;
-  if (
-    entry.status === SplitEventStatus.CANCELLED ||
-    entry.status === SplitEventStatus.DISPUTED
-  ) {
-    return "danger" as const;
-  }
-  if (
-    entry.participantStatus === ParticipantStatus.SCHEDULED_AUTO ||
-    entry.participantStatus === ParticipantStatus.SCHEDULED_MANUAL ||
-    entry.participantStatus === ParticipantStatus.AWAITING_ACCEPTANCE
-  ) {
+  if (entry.participantStatus === ParticipantStatus.AWAITING_ACCEPTANCE) {
     return "info" as const;
   }
   return "neutral" as const;
@@ -44,14 +32,10 @@ function statusTone(entry: TrackerEntry) {
 
 function statusLabel(entry: TrackerEntry) {
   if (entry.status === SplitEventStatus.SETTLED) return "Settled";
-  if (entry.status === SplitEventStatus.PARTIALLY_PAID) return "Partially paid";
-  if (entry.status === SplitEventStatus.CANCELLED) return "Cancelled";
-  if (entry.participantStatus === ParticipantStatus.SCHEDULED_AUTO)
-    return "Auto-Pay scheduled";
-  if (entry.participantStatus === ParticipantStatus.SCHEDULED_MANUAL)
-    return "Pay later scheduled";
-  if (entry.participantStatus === ParticipantStatus.AWAITING_ACCEPTANCE)
-    return entry.isCreator ? "Awaiting others" : "Needs action";
+  if (entry.status === SplitEventStatus.PARTIALLY_PAID) return "Partial";
+  if (entry.participantStatus === ParticipantStatus.AWAITING_ACCEPTANCE) {
+    return entry.isCreator ? "Waiting" : "Pay now";
+  }
   return entry.status;
 }
 
@@ -70,15 +54,15 @@ export default function SplitTrackerPage() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>("all");
   const [loading, setLoading] = useState(true);
+  const [resetting, setResetting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchTracker();
-      setTracker(data);
+      setTracker(await fetchTracker());
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load tracker");
+      setError(e instanceof Error ? e.message : "Failed to load");
     } finally {
       setLoading(false);
     }
@@ -95,32 +79,39 @@ export default function SplitTrackerPage() {
   }, [tracker, tab]);
 
   const summary = useMemo(() => {
-    if (!tracker) return { owed: 0, owe: 0, scheduled: 0 };
+    if (!tracker) return { owed: 0, owe: 0 };
     return {
       owed: tracker.owedToYou.reduce((s, e) => s + e.amountRemainingCents, 0),
       owe: tracker.youOwe.reduce((s, e) => s + e.amountRemainingCents, 0),
-      scheduled: tracker.scheduled.reduce((s, e) => s + e.amountRemainingCents, 0),
     };
   }, [tracker]);
+
+  async function startOver() {
+    setResetting(true);
+    try {
+      await resetDemoApi();
+      await setDemoPersonaSafe();
+      window.location.href = "/split";
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Reset failed");
+      setResetting(false);
+    }
+  }
 
   return (
     <SplitShell>
       <div className="mx-auto max-w-6xl px-6 py-8 lg:px-10 lg:py-12">
         <PageHeader
-          eyebrow="SoFi Split"
           title="Split Tracker"
-          subtitle="Balances first — what you're owed, what you owe, what's scheduled."
-          actions={
-            <PrimaryButton href="/split/create">Split This</PrimaryButton>
-          }
+          subtitle="What you’re owed and what you owe."
+          actions={<PrimaryButton href="/split/create">New split</PrimaryButton>}
         />
 
         {error ? <Banner kind="error">{error}</Banner> : null}
 
-        <div className="mb-8 grid gap-4 sm:grid-cols-3">
+        <div className="mb-8 grid gap-4 sm:grid-cols-2">
           <Metric label="Owed to you" value={<Money cents={summary.owed} />} />
           <Metric label="You owe" value={<Money cents={summary.owe} />} />
-          <Metric label="Scheduled" value={<Money cents={summary.scheduled} />} />
         </div>
 
         <div className="mb-5 flex flex-wrap gap-2">
@@ -137,9 +128,6 @@ export default function SplitTrackerPage() {
               ].join(" ")}
             >
               {t.label}
-              {tracker && t.id !== "all" ? (
-                <span className="ml-1 opacity-70">({tracker[t.id].length})</span>
-              ) : null}
             </button>
           ))}
         </div>
@@ -148,19 +136,13 @@ export default function SplitTrackerPage() {
           {loading ? (
             <p className="px-5 py-10 text-center text-sm text-muted">Loading…</p>
           ) : rows.length === 0 ? (
-            <div className="px-5 py-10 text-center">
-              <p className="text-sm font-semibold text-muted">
-                Your Split Tracker is empty
+            <div className="px-5 py-12 text-center">
+              <p className="text-base font-semibold text-ink">No splits yet</p>
+              <p className="mt-2 text-sm text-muted">
+                Split a dinner and track who pays you back.
               </p>
-              <p className="mt-1 text-xs text-muted">
-                Cold start — create the first split from a checking purchase, then
-                watch owed / you-owe / scheduled build up.
-              </p>
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                <PrimaryButton href="/split/create">Split This</PrimaryButton>
-                <PrimaryButton href="/split/create?mode=future">
-                  Create future split
-                </PrimaryButton>
+              <div className="mt-6">
+                <PrimaryButton href="/split/create">New split</PrimaryButton>
               </div>
             </div>
           ) : (
@@ -175,37 +157,32 @@ export default function SplitTrackerPage() {
                   : 0;
               const needsPay =
                 !entry.isCreator &&
-                entry.participantStatus === ParticipantStatus.AWAITING_ACCEPTANCE;
+                entry.participantStatus ===
+                  ParticipantStatus.AWAITING_ACCEPTANCE;
               const href = needsPay
-                ? entry.dueDate
-                  ? `/split/${entry.splitEventId}/accept-future`
-                  : `/split/${entry.splitEventId}/accept`
+                ? `/split/${entry.splitEventId}/accept`
                 : `/split/${entry.splitEventId}`;
 
               return (
                 <Link
-                  key={`${entry.splitEventId}-${entry.participantStatus}-${i}`}
+                  key={`${entry.splitEventId}-${i}`}
                   href={href}
                   className={[
-                    "grid grid-cols-1 gap-2 px-5 py-4 transition-colors hover:bg-accent-soft/50 md:grid-cols-[1fr_120px_120px_160px] md:items-center",
+                    "grid grid-cols-1 gap-2 px-5 py-4 transition-colors hover:bg-accent-soft/50 md:grid-cols-[1fr_120px_140px] md:items-center",
                     i < rows.length - 1 ? "border-b border-line" : "",
                   ].join(" ")}
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-sm font-semibold">{entry.title}</p>
-                      {entry.dueDate ? (
-                        <StatusPill tone="info">Future</StatusPill>
-                      ) : null}
+                      <p className="truncate text-sm font-semibold">
+                        {entry.title}
+                      </p>
                       {needsPay ? (
-                        <StatusPill tone="warning">Action</StatusPill>
+                        <StatusPill tone="warning">Pay now</StatusPill>
                       ) : null}
                     </div>
                     <p className="mt-0.5 text-xs text-muted">
                       Total <Money cents={entry.totalAmountCents} />
-                      {entry.dueDate
-                        ? ` · Due ${new Date(entry.dueDate).toLocaleDateString()}`
-                        : ""}
                     </p>
                   </div>
                   <p className="text-sm font-semibold md:text-right">
@@ -221,9 +198,6 @@ export default function SplitTrackerPage() {
                       <span className="text-muted">—</span>
                     )}
                   </p>
-                  <p className="text-sm font-semibold tabular-nums md:text-right">
-                    <Money cents={entry.amountRemainingCents} />
-                  </p>
                   <div className="md:text-right">
                     <StatusPill tone={statusTone(entry)}>
                       {statusLabel(entry)}
@@ -235,12 +209,25 @@ export default function SplitTrackerPage() {
           )}
         </Card>
 
-        <p className="mt-6 text-xs text-muted">
-          Reset to empty: run{" "}
-          <code className="rounded bg-white px-1">npm run db:reset</code> then
-          refresh. Header persona switch walks Acts 2–4.
-        </p>
+        <div className="mt-8 flex justify-center">
+          <SecondaryButton type="button" disabled={resetting} onClick={startOver}>
+            {resetting ? "Resetting…" : "Start over"}
+          </SecondaryButton>
+        </div>
       </div>
     </SplitShell>
   );
+}
+
+async function setDemoPersonaSafe() {
+  try {
+    await fetch("/api/demo/persona", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: "user_1" }),
+    });
+  } catch {
+    /* ignore */
+  }
 }

@@ -80,6 +80,14 @@ export async function setDemoPersona(userId: SeedUserId): Promise<void> {
   await parseJson(res);
 }
 
+export async function resetDemoApi(): Promise<void> {
+  const res = await fetch("/api/demo/reset", {
+    method: "POST",
+    credentials: "include",
+  });
+  await parseJson(res);
+}
+
 export type ExternalPayView = {
   token: string;
   split: {

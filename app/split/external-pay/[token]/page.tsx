@@ -191,17 +191,14 @@ export default function ExternalPayPage() {
         )}
 
         <Banner kind="success">
-          <p className="font-semibold">Have SoFi? Pay instantly — no bank linking.</p>
-          <p className="mt-1 opacity-90">
-            Create a free SoFi account for seamless Split payments. Soft CTA only —
-            this external path never offers Grow.
-          </p>
+          <p className="font-semibold">Want faster splits next time?</p>
+          <p className="mt-1 opacity-90">Join SoFi to pay friends instantly.</p>
           <div className="mt-3">
             <Link
               href="/"
               className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-white hover:bg-accent-deep"
             >
-              Create SoFi account
+              Get SoFi
             </Link>
           </div>
         </Banner>

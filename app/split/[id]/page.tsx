@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { SplitShell, PrimaryButton, SecondaryButton } from "@/components/split/shell";
-import { Avatar, Money, StatusPill } from "@/components/split/bits";
+import { Avatar, Money } from "@/components/split/bits";
 import { Banner, Card, CardTitle, Metric, PageHeader } from "@/components/ui";
 import { fetchSplit } from "@/lib/api/client";
 import { encodeExternalPayToken } from "@/lib/external-pay-token";
@@ -15,7 +15,6 @@ import {
 import {
   AuditAction,
   ParticipantStatus,
-  SplitEventStatus,
   type SplitEvent,
 } from "@/domain/split/types";
 import { Suspense } from "react";
@@ -41,16 +40,27 @@ function initialsFor(userId: string | null, external: string | null) {
 
 function nameFor(userId: string | null, external: string | null) {
   if (userId) return getSeedUser(userId).name;
-  return external ?? "External";
+  if (external === "ext:maya") return "Maya";
+  return external ?? "Guest";
+}
+
+function statusHuman(status: string) {
+  const map: Record<string, string> = {
+    AWAITING_ACCEPTANCE: "Waiting",
+    SETTLED: "Paid",
+    SCHEDULED_AUTO: "Auto-Pay",
+    SCHEDULED_MANUAL: "Pay later",
+    PARTIALLY_PAID: "Partial",
+    PENDING: "Open",
+  };
+  return map[status] ?? status;
 }
 
 function DetailInner() {
   const params = useParams<{ id: string }>();
-  const search = useSearchParams();
   const [split, setSplit] = useState<SplitEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [persona, setPersona] = useState("user_1");
-  const extToken = search.get("ext");
 
   const load = useCallback(async () => {
     try {
@@ -102,119 +112,73 @@ function DetailInner() {
   return (
     <>
       <PageHeader
-        eyebrow="Split event"
         title={split.title}
-        subtitle={[
-          `Total $${(split.totalAmountCents / 100).toFixed(2)}`,
-          split.dueDate
-            ? `Due ${new Date(split.dueDate).toLocaleDateString()}`
-            : null,
-          split.note,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
+        subtitle={`Total $${(split.totalAmountCents / 100).toFixed(2)}${
+          split.note ? ` · ${split.note}` : ""
+        }`}
         actions={
           <>
-            <SecondaryButton href="/split">Tracker</SecondaryButton>
+            <SecondaryButton href="/split">Back</SecondaryButton>
             {needsMyAccept ? (
-              <PrimaryButton href={acceptHref}>
-                {split.dueDate ? "Respond" : "Accept & Pay"}
-              </PrimaryButton>
+              <PrimaryButton href={acceptHref}>Accept &amp; Pay</PrimaryButton>
             ) : null}
             {canGrow ? (
               <PrimaryButton href={`/split/${split.id}/grow`}>
-                Put it to work
+                Put money to work
               </PrimaryButton>
             ) : null}
           </>
         }
       />
 
-      {needsMyAccept ? (
-        <Banner kind="warning">
-          <p className="font-semibold">Your share needs a response</p>
-          <p className="mt-1">
-            You owe{" "}
-            <strong>
-              ${((me?.amountOwedCents ?? 0) / 100).toFixed(2)}
-            </strong>
-            .{" "}
-            <a className="font-semibold underline" href={acceptHref}>
-              {split.dueDate
-                ? "Choose Auto-Pay or Pay Later"
-                : "Review and Accept & Pay"}
-            </a>
-          </p>
-        </Banner>
-      ) : null}
-
-      {extToken ? (
+      {split.participants.some(
+        (p) => p.status === ParticipantStatus.AWAITING_ACCEPTANCE,
+      ) ? (
         <Banner kind="success">
           <p className="font-semibold">Requests sent</p>
           <p className="mt-1">
-            Copy Maya&apos;s external pay link for Act 3:{" "}
-            <a
-              className="font-semibold underline"
-              href={`/split/external-pay/${extToken}`}
-            >
-              Open pay link
-            </a>
+            Next: switch to <strong>Jordan</strong> to pay, or open Maya&apos;s
+            invite link.
           </p>
+          {externalLinks.find(
+            (l) => l.status === ParticipantStatus.AWAITING_ACCEPTANCE,
+          ) ? (
+            <div className="mt-3">
+              <PrimaryButton
+                href={`/split/external-pay/${
+                  externalLinks.find(
+                    (l) => l.status === ParticipantStatus.AWAITING_ACCEPTANCE,
+                  )!.token
+                }`}
+              >
+                Maya&apos;s pay link
+              </PrimaryButton>
+            </div>
+          ) : null}
+        </Banner>
+      ) : null}
+
+      {canGrow ? (
+        <Banner kind="success">
+          Jordan paid you. Choose where the money goes — Checking, Vault, Invest,
+          or Crypto.
         </Banner>
       ) : null}
 
       {growAudit ? (
         <Banner kind="success">
-          Grow destination saved:{" "}
-          <strong>{String(growAudit.metadata.payoutMethod)}</strong>
+          Saved to <strong>{String(growAudit.metadata.payoutMethod)}</strong>
         </Banner>
       ) : null}
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        <StatusPill
-          tone={
-            split.status === SplitEventStatus.SETTLED
-              ? "success"
-              : split.status === SplitEventStatus.PARTIALLY_PAID
-                ? "warning"
-                : "info"
-          }
-        >
-          {split.status}
-        </StatusPill>
-        {split.dueDate ? <StatusPill tone="info">Future</StatusPill> : null}
+      <div className="mb-6 grid gap-4 sm:grid-cols-2">
+        <Metric label="Collected" value={<Money cents={paid} />} />
+        <Metric label="Still owed" value={<Money cents={remaining} />} />
       </div>
-
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <Metric label="Paid" value={<Money cents={paid} />} />
-        <Metric label="Remaining" value={<Money cents={remaining} />} />
-        <Metric
-          label="Your creator position"
-          value={<Money cents={remaining} />}
-        />
-      </div>
-
-      {externalLinks.length > 0 ? (
-        <Card className="mb-6">
-          <CardTitle>External pay links</CardTitle>
-          <ul className="space-y-2">
-            {externalLinks.map((l) => (
-              <li key={l.token} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span>
-                  {l.ref} · <Money cents={l.owed} /> · {l.status}
-                </span>
-                <PrimaryButton href={`/split/external-pay/${l.token}`}>
-                  Open link
-                </PrimaryButton>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <Card>
-          <CardTitle>Participants</CardTitle>
+          <CardTitle>People</CardTitle>
           <ul>
             {split.participants.map((row, i) => (
               <li
@@ -232,11 +196,16 @@ function DetailInner() {
                     <p className="text-sm font-semibold">
                       {nameFor(row.userId, row.externalContactRef)}
                     </p>
-                    <p className="text-xs text-muted">{row.status}</p>
+                    <p className="text-xs text-muted">
+                      {statusHuman(row.status)}
+                    </p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <Money cents={row.amountOwedCents} className="text-sm font-semibold" />
+                  <Money
+                    cents={row.amountOwedCents}
+                    className="text-sm font-semibold"
+                  />
                   <p className="text-xs text-muted">
                     Paid <Money cents={row.amountPaidCents} />
                   </p>
@@ -262,10 +231,14 @@ function DetailInner() {
                 >
                   <span className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" />
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                    <p className="text-xs text-muted">
                       {new Date(event.timestamp).toLocaleString()}
                     </p>
-                    <p className="mt-1 text-sm leading-snug">{event.action}</p>
+                    <p className="mt-1 text-sm leading-snug">
+                      {statusHuman(String(event.action)) === String(event.action)
+                        ? String(event.action).replaceAll("_", " ")
+                        : statusHuman(String(event.action))}
+                    </p>
                   </div>
                 </li>
               ))}

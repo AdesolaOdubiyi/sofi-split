@@ -1,30 +1,39 @@
 /**
- * Demo-only token for external pay links.
- * Format: base64url(splitId + ":" + participantId)
- * Works in Node and the browser.
+ * Demo pay-link token: base64url(splitId + ":" + participantId).
+ * Avoids Buffer "base64url" encoding (unsupported in some Node/Electron runtimes).
  */
 
-function toBase64Url(raw: string): string {
-  if (typeof Buffer !== "undefined") {
-    return Buffer.from(raw, "utf8").toString("base64url");
-  }
-  const bytes = new TextEncoder().encode(raw);
+function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = "";
-  bytes.forEach((b) => {
-    binary += String.fromCharCode(b);
-  });
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]!);
+  }
+  const b64 =
+    typeof btoa !== "undefined"
+      ? btoa(binary)
+      : Buffer.from(bytes).toString("base64");
+  return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function base64UrlToBytes(token: string): Uint8Array {
+  const padded =
+    token.replace(/-/g, "+").replace(/_/g, "/") +
+    "=".repeat((4 - (token.length % 4)) % 4);
+  if (typeof atob !== "undefined") {
+    const binary = atob(padded);
+    const out = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+    return out;
+  }
+  return new Uint8Array(Buffer.from(padded, "base64"));
+}
+
+function toBase64Url(raw: string): string {
+  return bytesToBase64Url(new TextEncoder().encode(raw));
 }
 
 function fromBase64Url(token: string): string {
-  if (typeof Buffer !== "undefined") {
-    return Buffer.from(token, "base64url").toString("utf8");
-  }
-  const padded = token.replace(/-/g, "+").replace(/_/g, "/");
-  const pad = padded.length % 4 === 0 ? "" : "=".repeat(4 - (padded.length % 4));
-  const binary = atob(padded + pad);
-  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-  return new TextDecoder().decode(bytes);
+  return new TextDecoder().decode(base64UrlToBytes(token));
 }
 
 export function encodeExternalPayToken(
