@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SourceType } from "@/domain/split/types";
 import { createBackend } from "@/infrastructure/backend";
-import { getCurrentUserId } from "@/infrastructure/auth/current-user";
+import { resolveUserIdFromRequest } from "@/infrastructure/auth/current-user";
 import { createSplit } from "@/services/create-split";
 import { jsonOk, mapDomainError } from "@/app/api/_lib/http";
 
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     const body = createSplitSchema.parse(await request.json());
     const { repo, notifications } = createBackend();
     const split = await createSplit(repo, notifications, {
-      creatorId: getCurrentUserId(),
+      creatorId: resolveUserIdFromRequest(request),
       title: body.title,
       source: body.source,
       sourceTransactionId: body.sourceTransactionId,

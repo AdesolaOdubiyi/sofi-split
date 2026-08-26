@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { PersonaSwitcher } from "@/components/demo/persona-switcher";
 import {
   Activity,
   Bell,
@@ -47,13 +48,15 @@ function SofiLogo() {
 export function SofiHeader() {
   const pathname = usePathname();
   const active =
-    pathname === "/split" ||
-    pathname.startsWith("/split/") ||
-    pathname.startsWith("/option-a")
+    pathname === "/split" || pathname.startsWith("/split/")
       ? "split"
       : pathname === "/"
         ? "home"
         : null;
+
+  if (pathname.startsWith("/split/external-pay")) {
+    return null;
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-sofi-border/80 bg-white">
@@ -114,6 +117,7 @@ export function SofiHeader() {
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+          <PersonaSwitcher />
           <UtilityIcon label="Activity">
             <Activity className="h-[18px] w-[18px]" strokeWidth={1.75} />
           </UtilityIcon>
@@ -129,7 +133,7 @@ export function SofiHeader() {
 
           <button
             type="button"
-            className="ml-1 inline-flex min-h-9 items-center gap-1.5 bg-accent px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-accent-deep"
+            className="ml-1 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-sofi-plus px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-sofi-plus-pill"
           >
             <Sparkles className="h-3.5 w-3.5" strokeWidth={2} />
             Get Plus

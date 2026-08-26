@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createBackend } from "@/infrastructure/backend";
-import { getCurrentUserId } from "@/infrastructure/auth/current-user";
+import { resolveUserIdFromRequest } from "@/infrastructure/auth/current-user";
 import { disableAutopay } from "@/services/disable-autopay";
 import { jsonOk, mapDomainError } from "@/app/api/_lib/http";
 
@@ -18,7 +18,7 @@ export async function POST(request: Request, context: RouteContext) {
     const { repo, notifications } = createBackend();
     const split = await disableAutopay(repo, notifications, {
       splitId: id,
-      participantUserId: body.participantUserId ?? getCurrentUserId(),
+      participantUserId: body.participantUserId ?? resolveUserIdFromRequest(request),
       dueNow: body.dueNow,
     });
     return jsonOk(split);

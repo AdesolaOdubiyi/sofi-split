@@ -1,33 +1,35 @@
 @import "tailwindcss";
 
 @theme {
-  /* ChainLog roles × SoFi brand hex */
-  --color-paper: #f8f7f3;
-  --color-ink: #141414;
-  --color-ink-soft: #3f3f3a;
-  --color-muted: #8a8a82;
-  --color-line: #e6e6e2;
-  --color-accent: #1f1648;
-  --color-accent-deep: #140e35;
-  --color-accent-soft: #eceaf5;
-  --color-warn: #9a3b12;
-  --color-warn-soft: #f7ece5;
+  /* SoFi-native product surfaces */
+  --color-paper: #f3fbfe;
+  --color-ink: #0f172a;
+  --color-ink-soft: #334155;
+  --color-muted: #64748b;
+  --color-line: #d9eef5;
+  --color-accent: #00a3e0;
+  --color-accent-deep: #0087bc;
+  --color-accent-soft: #e8f6fc;
+  --color-success: #0d7a4f;
+  --color-success-soft: #e6f6ef;
+  --color-warn: #b45309;
+  --color-warn-soft: #fff7ed;
 
-  /* SoFi mark / hero continuity (logo + member-home accents) */
-  --color-sofi-blue: #00a7e1;
-  --color-sofi-blue-dark: #008fc0;
+  /* SoFi mark / shell continuity */
+  --color-sofi-blue: #00a3e0;
+  --color-sofi-blue-dark: #0087bc;
   --color-sofi-hero: #5897ba;
-  --color-sofi-link: #1f1648;
+  --color-sofi-link: #00a3e0;
   --color-sofi-plus: #1f1648;
   --color-sofi-plus-pill: #3a2870;
-  --color-sofi-ink: #141414;
-  --color-sofi-muted: #8a8a82;
-  --color-sofi-border: #e6e6e2;
-  --color-sofi-page: #f8f7f3;
-  --color-sofi-footer: #f1f0ec;
+  --color-sofi-ink: #0f172a;
+  --color-sofi-muted: #64748b;
+  --color-sofi-border: #d9eef5;
+  --color-sofi-page: #f3fbfe;
+  --color-sofi-footer: #eef7fb;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
+  --shadow-card: 0 12px 24px rgba(15, 23, 42, 0.06);
 }
 
 body {

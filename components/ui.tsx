@@ -15,14 +15,16 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
         {eyebrow ? (
-          <p className="mb-2 text-xs uppercase tracking-[0.2em] text-muted">
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-accent">
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="font-serif text-4xl text-ink">{title}</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+          {title}
+        </h1>
         {subtitle ? <p className="mt-2 text-sm text-muted">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
@@ -37,15 +39,23 @@ export function Card({
   children: ReactNode;
   className?: string;
 }) {
-  return <section className={className}>{children}</section>;
+  return (
+    <section
+      className={`rounded-2xl border border-line bg-white p-5 shadow-[var(--shadow-card)] sm:p-6 ${className}`}
+    >
+      {children}
+    </section>
+  );
 }
 
 export function CardTitle({ children }: { children: ReactNode }) {
-  return <h2 className="mb-6 font-serif text-2xl text-ink">{children}</h2>;
+  return (
+    <h2 className="mb-4 text-lg font-bold tracking-tight text-ink">{children}</h2>
+  );
 }
 
 const BUTTON_BASE =
-  "inline-flex min-h-12 items-center justify-center gap-2 px-5 text-sm font-medium transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50";
 
 export function PrimaryButton(
   props: ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -77,7 +87,7 @@ export function SecondaryButton(
   props: ButtonHTMLAttributes<HTMLButtonElement> & { href?: string },
 ) {
   const { children, className = "", href, ...rest } = props;
-  const cls = `${BUTTON_BASE} border border-line text-ink hover:border-accent hover:text-accent ${className}`;
+  const cls = `${BUTTON_BASE} border border-line bg-white text-ink hover:border-accent hover:text-accent ${className}`;
   if (href) {
     return (
       <Link href={href} className={cls}>
@@ -97,7 +107,7 @@ export function DangerButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       {...rest}
-      className={`inline-flex min-h-12 items-center border-b border-transparent text-xs font-medium text-muted transition-colors duration-150 hover:border-warn hover:text-warn ${className}`}
+      className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-muted transition-colors duration-150 hover:bg-warn-soft hover:text-warn ${className}`}
     >
       {children}
     </button>
@@ -115,9 +125,7 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-xs uppercase tracking-wide text-muted">
-        {label}
-      </span>
+      <span className="mb-2 block text-xs font-semibold text-muted">{label}</span>
       {children}
       {hint ? <span className="mt-1.5 block text-xs text-muted">{hint}</span> : null}
     </label>
@@ -125,7 +133,7 @@ export function Field({
 }
 
 export const INPUT_CLASS =
-  "w-full min-h-12 border-0 border-b border-line bg-transparent px-0 text-sm text-ink transition-colors duration-200 focus:border-accent focus:outline-none";
+  "w-full min-h-11 rounded-xl border border-line bg-white px-3.5 text-sm text-ink transition-colors duration-200 focus:border-accent focus:outline-none";
 
 export function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
   const { className = "", ...rest } = props;
@@ -146,7 +154,7 @@ export function TextArea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return (
     <textarea
       {...rest}
-      className={`w-full border border-line bg-transparent px-3 py-2.5 text-sm transition-colors duration-200 focus:border-accent focus:outline-none ${className}`}
+      className={`w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm transition-colors duration-200 focus:border-accent focus:outline-none ${className}`}
     />
   );
 }
@@ -159,12 +167,15 @@ export function Banner({
   children: ReactNode;
 }) {
   const styles = {
-    success: "border-accent bg-accent-soft text-accent-deep",
-    error: "border-warn bg-warn-soft text-warn",
-    warning: "border-warn bg-warn-soft text-warn",
+    success: "border-success/20 bg-success-soft text-success",
+    error: "border-warn/20 bg-warn-soft text-warn",
+    warning: "border-warn/20 bg-warn-soft text-warn",
   }[kind];
   return (
-    <div role="status" className={`mb-6 border-l-2 px-4 py-3 text-sm ${styles}`}>
+    <div
+      role="status"
+      className={`mb-6 rounded-2xl border px-4 py-3.5 text-sm ${styles}`}
+    >
       {children}
     </div>
   );
@@ -172,8 +183,8 @@ export function Banner({
 
 export function EmptyState({ title, hint }: { title: string; hint?: string }) {
   return (
-    <div className="border border-dashed border-line px-6 py-10 text-center">
-      <p className="text-sm font-medium text-muted">{title}</p>
+    <div className="rounded-2xl border border-dashed border-line bg-white px-6 py-10 text-center">
+      <p className="text-sm font-semibold text-muted">{title}</p>
       {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
     </div>
   );
@@ -181,9 +192,13 @@ export function EmptyState({ title, hint }: { title: string; hint?: string }) {
 
 export function Metric({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="border-b border-line pb-4">
-      <p className="text-xs uppercase tracking-[0.2em] text-muted">{label}</p>
-      <p className="mt-2 font-serif text-3xl text-ink tabular-nums">{value}</p>
+    <div className="rounded-2xl border border-line bg-white p-5 shadow-[var(--shadow-card)]">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+        {label}
+      </p>
+      <p className="mt-2 text-3xl font-bold tracking-tight text-ink tabular-nums">
+        {value}
+      </p>
     </div>
   );
 }

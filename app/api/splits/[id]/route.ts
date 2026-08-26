@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createBackend } from "@/infrastructure/backend";
-import { getCurrentUserId } from "@/infrastructure/auth/current-user";
+import { resolveUserIdFromRequest } from "@/infrastructure/auth/current-user";
 import { updateSplit } from "@/services/update-split";
 import { jsonOk, mapDomainError } from "@/app/api/_lib/http";
 import { SplitNotFoundError } from "@/domain/split/errors";
@@ -41,7 +41,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const { repo, notifications } = createBackend();
     const split = await updateSplit(repo, notifications, {
       splitId: id,
-      actorId: getCurrentUserId(),
+      actorId: resolveUserIdFromRequest(request),
       title: body.title,
       note: body.note,
       receiptImageRef: body.receiptImageRef,

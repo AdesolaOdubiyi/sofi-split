@@ -69,9 +69,13 @@ export async function createSplit(
     externalContactRef: p.externalContactRef ?? null,
   }));
 
-  const userIdToParticipantId = new Map<string, string>();
+  /** Maps assignee keys (SoFi userId or externalContactRef) → participant id */
+  const assigneeKeyToParticipantId = new Map<string, string>();
   for (const draft of participantDrafts) {
-    if (draft.userId) userIdToParticipantId.set(draft.userId, draft.id);
+    if (draft.userId) assigneeKeyToParticipantId.set(draft.userId, draft.id);
+    if (draft.externalContactRef) {
+      assigneeKeyToParticipantId.set(draft.externalContactRef, draft.id);
+    }
   }
 
   let shares: Array<{ participantId: string; amountCents: number }>;
@@ -107,11 +111,11 @@ export async function createSplit(
     }
 
     const allocationItems = input.items.map((item) => {
-      const assignedParticipantIds = item.assignedUserIds.map((userId) => {
-        const pid = userIdToParticipantId.get(userId);
+      const assignedParticipantIds = item.assignedUserIds.map((key) => {
+        const pid = assigneeKeyToParticipantId.get(key);
         if (!pid) {
           throw new InvalidSplitAllocationError(
-            `Assigned user ${userId} is not a participant`,
+            `Assigned user ${key} is not a participant`,
           );
         }
         return pid;
@@ -169,7 +173,7 @@ export async function createSplit(
         description: item.description,
         amountCents: item.amountCents,
         assignedParticipantIds: item.assignedUserIds.map(
-          (uid) => userIdToParticipantId.get(uid)!,
+          (key) => assigneeKeyToParticipantId.get(key)!,
         ),
         note: item.note ?? null,
       })),

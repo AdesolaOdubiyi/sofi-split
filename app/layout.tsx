@@ -1,19 +1,11 @@
 import type { Metadata } from "next";
-import { Inter, Newsreader } from "next/font/google";
-import { SofiHeader } from "@/components/layout/sofi-header";
-import { SofiFooter } from "@/components/layout/sofi-footer";
+import { Inter } from "next/font/google";
+import { AppChrome } from "@/components/layout/app-chrome";
 import "./globals.css";
 
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
-  display: "swap",
-});
-
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  variable: "--font-newsreader",
-  style: ["normal"],
   display: "swap",
 });
 
@@ -24,11 +16,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${newsreader.variable}`}>
+    <html lang="en" className={inter.variable}>
       <body className="min-h-screen bg-paper font-sans antialiased">
-        <SofiHeader />
-        <main>{children}</main>
-        <SofiFooter />
+        <AppChrome>{children}</AppChrome>
       </body>
     </html>
   );

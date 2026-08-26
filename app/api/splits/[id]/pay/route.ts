@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createBackend } from "@/infrastructure/backend";
-import { getCurrentUserId } from "@/infrastructure/auth/current-user";
+import { resolveUserIdFromRequest } from "@/infrastructure/auth/current-user";
 import { paySplit } from "@/services/settle-split";
 import { PayoutMethod } from "@/domain/split/types";
 import { jsonOk, mapDomainError } from "@/app/api/_lib/http";
@@ -20,7 +20,7 @@ export async function POST(request: Request, context: RouteContext) {
     const { repo, payments, notifications } = createBackend();
     const split = await paySplit(repo, payments, notifications, {
       splitId: id,
-      participantUserId: body.participantUserId ?? getCurrentUserId(),
+      participantUserId: body.participantUserId ?? resolveUserIdFromRequest(request),
       action: body.action,
       payoutMethod: body.payoutMethod,
     });

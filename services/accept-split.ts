@@ -13,6 +13,7 @@ import {
   ParticipantStatus,
   PaymentMode,
   PayoutMethod,
+  type Participant,
   type SplitEvent,
 } from "@/domain/split/types";
 import type { PaymentGateway } from "@/infrastructure/payments/mock-payment-gateway";
@@ -22,11 +23,37 @@ import { newId } from "@/lib/id";
 
 export type AcceptSplitInput = {
   splitId: string;
-  participantUserId: string;
+  /** SoFi member user id — preferred for logged-in accept */
+  participantUserId?: string;
+  /** Direct participant row id — used for external / tokenized pay */
+  participantId?: string;
   /** Required for future splits: AUTO_FUTURE or MANUAL_FUTURE */
   paymentMode?: PaymentMode.AUTO_FUTURE | PaymentMode.MANUAL_FUTURE;
   payoutMethod?: PayoutMethod;
 };
+
+function findParticipant(
+  split: SplitEvent,
+  input: AcceptSplitInput,
+): Participant {
+  if (input.participantId) {
+    const byId = split.participants.find((p) => p.id === input.participantId);
+    if (!byId) throw new ParticipantNotFoundError(input.participantId);
+    return byId;
+  }
+  if (input.participantUserId) {
+    const byUser = split.participants.find(
+      (p) => p.userId === input.participantUserId,
+    );
+    if (!byUser) throw new ParticipantNotFoundError(input.participantUserId);
+    return byUser;
+  }
+  throw new ParticipantNotFoundError("unknown");
+}
+
+function actorIdFor(participant: Participant): string {
+  return participant.userId ?? participant.externalContactRef ?? "external";
+}
 
 export async function acceptSplit(
   repo: SplitRepository,
@@ -37,12 +64,7 @@ export async function acceptSplit(
   const split = await repo.getSplitById(input.splitId);
   if (!split) throw new SplitNotFoundError(input.splitId);
 
-  const participant = split.participants.find(
-    (p) => p.userId === input.participantUserId,
-  );
-  if (!participant) {
-    throw new ParticipantNotFoundError(input.participantUserId);
-  }
+  const participant = findParticipant(split, input);
 
   if (participant.status !== ParticipantStatus.AWAITING_ACCEPTANCE) {
     throw new UnauthorizedSplitMutationError(
@@ -52,6 +74,7 @@ export async function acceptSplit(
 
   const future = isFutureSplit(split.dueDate);
   const now = new Date();
+  const actorId = actorIdFor(participant);
 
   if (future) {
     const mode = input.paymentMode;
@@ -78,7 +101,7 @@ export async function acceptSplit(
     await repo.appendAuditEvent({
       id: newId("audit"),
       splitEventId: split.id,
-      actorId: input.participantUserId,
+      actorId,
       action: AuditAction.PARTICIPANT_ACCEPTED,
       metadata: {
         participantId: participant.id,
@@ -90,7 +113,7 @@ export async function acceptSplit(
       await repo.appendAuditEvent({
         id: newId("audit"),
         splitEventId: split.id,
-        actorId: input.participantUserId,
+        actorId,
         action: AuditAction.AUTO_PAY_AUTHORIZED,
         metadata: {
           participantId: participant.id,
@@ -147,7 +170,7 @@ export async function acceptSplit(
   await repo.appendAuditEvent({
     id: newId("audit"),
     splitEventId: split.id,
-    actorId: input.participantUserId,
+    actorId,
     action: AuditAction.PARTICIPANT_ACCEPTED,
     metadata: { participantId: participant.id },
   });
@@ -155,13 +178,14 @@ export async function acceptSplit(
   await repo.appendAuditEvent({
     id: newId("audit"),
     splitEventId: split.id,
-    actorId: input.participantUserId,
+    actorId,
     action: AuditAction.PAYMENT_SETTLED,
     metadata: {
       participantId: participant.id,
       amountCents: participant.amountOwedCents,
       ledgerTransactionId: paymentResult.ledgerTransactionId,
       paymentRecordId: paymentRecord.id,
+      external: !participant.userId,
     },
   });
 
