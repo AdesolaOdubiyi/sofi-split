@@ -2,17 +2,10 @@ import Link from "next/link";
 import { money } from "@/lib/mockups/data";
 import "@/design-mockups/sofi-tokens.css";
 
-const DIRECTIONS = [
-  { href: "/option-a", label: "A · Dashboard", desc: "Balances first" },
-  { href: "/option-b", label: "B · Events", desc: "Trips & dinners" },
-  { href: "/option-c", label: "C · Actions", desc: "Needs attention" },
-] as const;
-
 export function MockupShell({
-  direction,
   children,
 }: {
-  direction: "a" | "b" | "c";
+  direction?: "a";
   children: React.ReactNode;
 }) {
   return (
@@ -20,31 +13,20 @@ export function MockupShell({
       <div className="border-b border-[var(--color-border)] bg-[var(--color-plus)] text-[var(--color-text-on-primary)]">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-3 px-4 py-2.5 sm:px-6">
           <p className="text-[12px] font-semibold tracking-wide">
-            UI MOCKUPS · static only · no backend
+            UI MOCKUP · Dashboard direction · static only · no backend
           </p>
           <div className="ml-auto flex flex-wrap gap-2">
-            {DIRECTIONS.map((d) => {
-              const active = d.href === `/option-${direction}`;
-              return (
-                <Link
-                  key={d.href}
-                  href={d.href}
-                  className={[
-                    "rounded-full px-3 py-1 text-[12px] font-semibold transition-colors",
-                    active
-                      ? "bg-white text-[var(--color-plus)]"
-                      : "bg-white/15 text-white hover:bg-white/25",
-                  ].join(" ")}
-                >
-                  {d.label}
-                </Link>
-              );
-            })}
+            <Link
+              href="/option-a"
+              className="rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-[var(--color-plus)]"
+            >
+              Tracker
+            </Link>
             <Link
               href="/split"
               className="rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold text-white hover:bg-white/25"
             >
-              Real /split
+              Split hub
             </Link>
           </div>
         </div>
@@ -184,7 +166,8 @@ export function FlowNav({
   return (
     <div className="mb-6 flex flex-wrap gap-2 border-b border-[var(--color-border)] pb-4">
       {links.map((l) => {
-        const active = current === l.href || (l.href !== base && current.startsWith(l.href));
+        const active =
+          current === l.href || (l.href !== base && current.startsWith(l.href));
         return (
           <Link
             key={l.href}
