@@ -162,6 +162,8 @@ export function FlowNav({
     { href: `${base}/review`, label: "Review / Accept" },
     { href: `${base}/detail/cava`, label: "Detail" },
     { href: `${base}/accept-future`, label: "Future Accept" },
+    { href: `${base}/grow`, label: "Grow $" },
+    { href: `${base}/external-pay`, label: "External Pay" },
   ];
   return (
     <div className="mb-6 flex flex-wrap gap-2 border-b border-[var(--color-border)] pb-4">

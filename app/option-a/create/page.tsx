@@ -107,11 +107,23 @@ export default function OptionACreate() {
               <ul className="mt-3 space-y-3">
                 {CREATE_DRAFT.participants.map((id) => {
                   const p = person(id);
+                  const isExternal = id === "chris";
                   return (
-                    <li key={id} className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
+                    <li key={id} className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         <Avatar initials={p.initials} />
-                        <span className="text-[14px] font-semibold">{p.name}</span>
+                        <div className="min-w-0">
+                          <span className="text-[14px] font-semibold">{p.name}</span>
+                          {isExternal ? (
+                            <p className="text-[11px] font-semibold text-[var(--color-warning)]">
+                              Not on SoFi · invite link
+                            </p>
+                          ) : (
+                            <p className="text-[11px] text-[var(--color-text-secondary)]">
+                              SoFi member
+                            </p>
+                          )}
+                        </div>
                       </div>
                       <Money
                         cents={CREATE_DRAFT.shares[id]}
@@ -124,6 +136,23 @@ export default function OptionACreate() {
               <div className="mt-4 flex justify-between border-t border-[var(--color-border)] pt-3">
                 <span className="text-[14px] font-semibold">Total</span>
                 <Money cents={CREATE_DRAFT.totalCents} className="text-[18px] font-bold" />
+              </div>
+            </section>
+
+            <section className="rounded-[16px] bg-white p-5 shadow-[var(--shadow-card)] ring-1 ring-[var(--color-border)]">
+              <h2 className="text-[16px] font-bold">Share invite</h2>
+              <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">
+                Chris isn&apos;t on SoFi. Send a secure pay link (bank via Plaid-style
+                connect or card). Soft CTA invites them to join SoFi for instant pay.
+              </p>
+              <div className="mt-3 rounded-[12px] bg-[var(--color-background)] px-3 py-2.5 font-mono text-[12px] text-[var(--color-text-secondary)]">
+                sofi.app/pay/spl_cava_8k2
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <PrimaryButton href={`${BASE}/external-pay`}>
+                  Preview external pay page
+                </PrimaryButton>
+                <SecondaryButton>Copy link</SecondaryButton>
               </div>
             </section>
 

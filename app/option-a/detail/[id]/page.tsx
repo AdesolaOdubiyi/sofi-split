@@ -52,6 +52,21 @@ export default async function OptionADetail({
           </div>
         </div>
 
+        {split.id === "cava" && split.paidCents > 0 ? (
+          <div className="mb-4 flex flex-col gap-3 rounded-[16px] border border-[var(--color-success)]/30 bg-[var(--color-success-soft)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-[13px] font-bold text-[var(--color-success)]">
+                You received money back
+              </p>
+              <p className="mt-0.5 text-[14px] text-[var(--color-text-primary)]">
+                Jordan paid <Money cents={4650} />. Choose Checking, a Savings Vault,
+                Invest, or Crypto — optional SoFi money loop.
+              </p>
+            </div>
+            <PrimaryButton href={`${BASE}/grow`}>Put it to work</PrimaryButton>
+          </div>
+        ) : null}
+
         <div className="mb-4 grid gap-3 sm:grid-cols-3">
           <Metric label="Paid" cents={split.paidCents} />
           <Metric label="Remaining" cents={split.remainingCents} />
