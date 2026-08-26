@@ -44,17 +44,21 @@ export const DEMO_TRANSACTION = {
   ],
 } as const;
 
+/**
+ * Alex is booking this trip alongside Jordan and Maya, so Alex owes a share
+ * too — unlike the immediate Cava split, nobody has paid yet.
+ */
 export const DEMO_FUTURE = {
   title: "Airbnb NYC weekend",
   totalCents: 90000,
   dueDateIso: "2026-10-15T17:00:00.000Z",
-  note: "SoHo loft — split evenly",
+  note: "SoHo loft — split evenly, 3 ways",
   receiptImageRef: "/receipts/airbnb-nyc.png",
-  shareCentsEach: 45000,
+  shareCentsEach: 30000,
 } as const;
 
 export const DEMO_FRIENDS = [
-  { key: "user_2", userId: "user_2" as string | null, externalContactRef: null as string | null, name: "Jordan Lee", initials: "JL", sofi: true },
+  { key: "user_2", userId: "user_2" as string | null, externalContactRef: null as string | null, name: "Jordan Lee", initials: "JL", sofi: true, isYou: false },
   {
     key: EXTERNAL_CONTACT_REF,
     userId: null as string | null,
@@ -62,7 +66,14 @@ export const DEMO_FRIENDS = [
     name: EXTERNAL_CONTACT_NAME,
     initials: "MN",
     sofi: false,
+    isYou: false,
   },
+] as const;
+
+/** Future-split creator (Alex) also owes a share, alongside Jordan + Maya. */
+export const DEMO_FUTURE_PARTICIPANTS = [
+  { key: "user_1", userId: "user_1" as string | null, externalContactRef: null as string | null, name: "Alex Rivera", initials: "AR", sofi: true, isYou: true },
+  ...DEMO_FRIENDS,
 ] as const;
 
 export function money(cents: number): string {

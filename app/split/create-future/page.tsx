@@ -7,8 +7,8 @@ import { Avatar, Money } from "@/components/split/bits";
 import { Banner, Card, CardTitle, PageHeader } from "@/components/ui";
 import { createSplitApi } from "@/lib/api/client";
 import {
-  DEMO_FRIENDS,
   DEMO_FUTURE,
+  DEMO_FUTURE_PARTICIPANTS,
   EXTERNAL_CONTACT_REF,
 } from "@/lib/demo/transaction";
 import { SourceType } from "@/domain/split/types";
@@ -39,7 +39,7 @@ export default function SplitCreateFuturePage() {
         throw new Error("Switch to Alex (top right) before sending.");
       }
       const explicitSharesCents = Object.fromEntries(
-        DEMO_FRIENDS.map((f) => [f.key, DEMO_FUTURE.shareCentsEach]),
+        DEMO_FUTURE_PARTICIPANTS.map((f) => [f.key, DEMO_FUTURE.shareCentsEach]),
       );
       const split = await createSplitApi({
         title: DEMO_FUTURE.title,
@@ -48,7 +48,7 @@ export default function SplitCreateFuturePage() {
         receiptImageRef: DEMO_FUTURE.receiptImageRef,
         note,
         items: [],
-        participants: DEMO_FRIENDS.map((f) =>
+        participants: DEMO_FUTURE_PARTICIPANTS.map((f) =>
           f.sofi
             ? { userId: f.userId }
             : { externalContactRef: f.externalContactRef },
@@ -121,12 +121,14 @@ export default function SplitCreateFuturePage() {
           <Card>
             <CardTitle>Each person&apos;s share</CardTitle>
             <ul>
-              {DEMO_FRIENDS.map((f, i) => (
+              {DEMO_FUTURE_PARTICIPANTS.map((f, i) => (
                 <li
                   key={f.key}
                   className={[
                     "flex items-center justify-between py-3.5",
-                    i < DEMO_FRIENDS.length - 1 ? "border-b border-line" : "",
+                    i < DEMO_FUTURE_PARTICIPANTS.length - 1
+                      ? "border-b border-line"
+                      : "",
                   ].join(" ")}
                 >
                   <div className="flex items-center gap-2">
@@ -136,7 +138,11 @@ export default function SplitCreateFuturePage() {
                         {f.name.split(" (")[0]}
                       </p>
                       <p className="text-xs text-muted">
-                        {f.sofi ? "On SoFi" : "Pays by link"}
+                        {f.isYou
+                          ? "You · On SoFi"
+                          : f.sofi
+                            ? "On SoFi"
+                            : "Pays by link"}
                       </p>
                     </div>
                   </div>

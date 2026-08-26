@@ -148,6 +148,15 @@ export default function SplitTrackerPage() {
           <PageHeader
             title="Payment requests"
             subtitle="You’re viewing as Maya — not on SoFi yet. Pay with a bank or card."
+            actions={
+              <SecondaryButton
+                type="button"
+                disabled={resetting}
+                onClick={startOver}
+              >
+                {resetting ? "Resetting…" : "Start over"}
+              </SecondaryButton>
+            }
           />
           {error ? <Banner kind="error">{error}</Banner> : null}
           <Card className="!p-0 overflow-hidden">
@@ -194,15 +203,6 @@ export default function SplitTrackerPage() {
               ))
             )}
           </Card>
-          <div className="mt-8 flex justify-center">
-            <SecondaryButton
-              type="button"
-              disabled={resetting}
-              onClick={startOver}
-            >
-              {resetting ? "Resetting…" : "Start over"}
-            </SecondaryButton>
-          </div>
         </div>
       </SplitShell>
     );
@@ -214,7 +214,18 @@ export default function SplitTrackerPage() {
         <PageHeader
           title="Split Tracker"
           subtitle="What you’re owed and what you owe."
-          actions={<PrimaryButton href="/split/create">New split</PrimaryButton>}
+          actions={
+            <div className="flex flex-wrap gap-2">
+              <SecondaryButton
+                type="button"
+                disabled={resetting}
+                onClick={startOver}
+              >
+                {resetting ? "Resetting…" : "Start over"}
+              </SecondaryButton>
+              <PrimaryButton href="/split/create">New split</PrimaryButton>
+            </div>
+          }
         />
 
         {error ? <Banner kind="error">{error}</Banner> : null}
@@ -318,12 +329,6 @@ export default function SplitTrackerPage() {
             })
           )}
         </Card>
-
-        <div className="mt-8 flex justify-center">
-          <SecondaryButton type="button" disabled={resetting} onClick={startOver}>
-            {resetting ? "Resetting…" : "Start over"}
-          </SecondaryButton>
-        </div>
       </div>
     </SplitShell>
   );

@@ -172,6 +172,19 @@ export function buildTrackerView(
       continue;
     }
 
+    // A creator who is also a participant (e.g. they owe a share of a
+    // future split they organized) is bucketed by their own obligation
+    // first; the organizer-only "owed to you" aggregate below is for
+    // creators with no stake of their own, or once their own share settles.
+    if (
+      member &&
+      member.status !== ParticipantStatus.SETTLED &&
+      member.status !== ParticipantStatus.CANCELLED
+    ) {
+      view.youOwe.push(entry);
+      continue;
+    }
+
     if (split.creatorId === userId) {
       const othersOwe = split.participants.some(
         (p) =>
@@ -184,15 +197,6 @@ export function buildTrackerView(
       } else if (split.status === SplitEventStatus.PENDING) {
         view.owedToYou.push(entry);
       }
-      continue;
-    }
-
-    if (
-      member &&
-      member.status !== ParticipantStatus.SETTLED &&
-      member.status !== ParticipantStatus.CANCELLED
-    ) {
-      view.youOwe.push(entry);
     }
   }
 
@@ -208,13 +212,22 @@ function toTrackerEntry(
 
   if (!isCreator && !member) return null;
 
-  const memberShareCents = isCreator
+  // A creator with their own unsettled stake (e.g. they owe a share of a
+  // future split they organized) is shown their own obligation; the
+  // organizer aggregate only applies once they have no stake of their own.
+  const ownStake =
+    member != null &&
+    member.status !== ParticipantStatus.SETTLED &&
+    member.status !== ParticipantStatus.CANCELLED;
+  const useOrganizerAggregate = isCreator && !ownStake;
+
+  const memberShareCents = useOrganizerAggregate
     ? split.participants
         .filter((p) => p.userId !== userId)
         .reduce((sum, p) => sum + p.amountOwedCents, 0)
     : (member?.amountOwedCents ?? 0);
 
-  const amountPaidCents = isCreator
+  const amountPaidCents = useOrganizerAggregate
     ? split.participants
         .filter((p) => p.userId !== userId)
         .reduce((sum, p) => sum + p.amountPaidCents, 0)

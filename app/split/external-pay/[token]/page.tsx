@@ -185,8 +185,7 @@ export default function ExternalPayPage() {
           </Card>
         ) : (
           <Banner kind="success">
-            Payment recorded. The SoFi host&apos;s tracker will update — no Grow on
-            this page.
+            Payment recorded. The SoFi host&apos;s tracker will update shortly.
           </Banner>
         )}
 
