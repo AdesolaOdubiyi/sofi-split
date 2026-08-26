@@ -1,24 +1,31 @@
 import type { Metadata } from "next";
-import { Source_Sans_3 } from "next/font/google";
+import { Inter, Newsreader } from "next/font/google";
 import { SofiHeader } from "@/components/layout/sofi-header";
 import { SofiFooter } from "@/components/layout/sofi-footer";
 import "./globals.css";
 
-const sofiSans = Source_Sans_3({
+const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-sofi",
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  variable: "--font-newsreader",
+  style: ["normal"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "SoFi | Member Home",
-  description: "SoFi member experience prototype",
+  title: "SoFi | Split",
+  description: "SoFi Split prototype",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={sofiSans.variable}>
-      <body className="font-sans antialiased">
+    <html lang="en" className={`${inter.variable} ${newsreader.variable}`}>
+      <body className="min-h-screen bg-paper font-sans antialiased">
         <SofiHeader />
         <main>{children}</main>
         <SofiFooter />

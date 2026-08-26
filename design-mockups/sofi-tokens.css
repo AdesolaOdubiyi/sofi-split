@@ -1,95 +1,16 @@
 /**
- * SoFi Split — temporary design tokens extracted from member-home screenshots.
- * All three mockup directions MUST use these tokens. Do not invent new brand colors.
+ * SoFi Split tokens — ChainLog roles × SoFi hex.
+ * Prefer Tailwind theme colors (paper, ink, accent…) from app/globals.css.
  */
-
 :root {
-  /* Brand / primary */
-  --color-primary: #00a7e1;
-  --color-primary-hover: #008fc0;
-  --color-primary-soft: #e8f6fc;
-  --color-link: #0077c5;
-  --color-hero: #5897ba;
-  --color-plus: #1f1648;
-  --color-plus-pill: #3a2870;
-
-  /* Surfaces */
-  --color-background: #f8f7f3;
-  --color-surface: #ffffff;
-  --color-footer: #f1f0ec;
-
-  /* Text */
-  --color-text-primary: #161616;
-  --color-text-secondary: #6a6a6a;
-  --color-text-on-primary: #ffffff;
-
-  /* Borders / chrome */
-  --color-border: #e4e4e4;
-  --color-border-strong: #cfcfcf;
-  --color-divider: #ebebeb;
-
-  /* Status (two-tier + calm cancelled) */
-  --color-success: #0f7a4a;
-  --color-success-soft: #e6f5ee;
-  --color-warning: #b36b00;
-  --color-warning-soft: #fff4e5;
-  --color-danger: #b42318;
-  --color-danger-soft: #fdecea;
-  --color-neutral-soft: #f0f0f0;
-
-  /* Radius scale (SoFi: pills + soft cards) */
-  --radius-sm: 4px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
-  --radius-pill: 9999px;
-
-  /* Spacing rhythm */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
-  --content-max: 1200px;
-
-  /* Typography */
-  --font-family: var(--font-sofi), ui-sans-serif, system-ui, sans-serif;
-  --text-xs: 11px;
-  --text-sm: 13px;
-  --text-md: 14px;
-  --text-lg: 16px;
-  --text-xl: 20px;
-  --text-2xl: 28px;
-  --text-3xl: 32px;
-
-  /* Elevation */
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06);
-}
-
-/* Shared mockup utilities */
-.mockup-page {
-  min-height: calc(100vh - 56px);
-  background: var(--color-background);
-  color: var(--color-text-primary);
-  font-family: var(--font-family);
-}
-
-.mockup-page .money {
-  font-variant-numeric: tabular-nums;
-}
-
-.mockup-page :focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mockup-page *,
-  .mockup-page *::before,
-  .mockup-page *::after {
-    animation: none !important;
-    transition: none !important;
-  }
+  --color-paper: #f8f7f3;
+  --color-ink: #141414;
+  --color-ink-soft: #3f3f3a;
+  --color-muted: #8a8a82;
+  --color-line: #e6e6e2;
+  --color-accent: #1f1648;
+  --color-accent-deep: #140e35;
+  --color-accent-soft: #eceaf5;
+  --color-warn: #9a3b12;
+  --color-warn-soft: #f7ece5;
 }

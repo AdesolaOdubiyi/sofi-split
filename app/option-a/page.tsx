@@ -6,6 +6,7 @@ import {
   PrimaryButton,
   StatusPill,
 } from "@/components/mockups/shared";
+import { PageHeader, Metric } from "@/components/ui";
 import { MOCK_SPLITS, SUMMARY, money } from "@/lib/mockups/data";
 import type { MockSplit } from "@/lib/mockups/data";
 
@@ -38,53 +39,32 @@ function statusLabel(s: MockSplit) {
 
 export default function OptionAHome() {
   return (
-    <MockupShell direction="a">
-      <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
+    <MockupShell>
+      <div className="mx-auto max-w-6xl px-6 py-8 lg:px-10 lg:py-12">
         <FlowNav base={BASE} current={BASE} />
 
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-[12px] font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
-              SoFi Split
-            </p>
-            <h1 className="mt-1 text-[32px] font-bold tracking-tight">Split Tracker</h1>
-            <p className="mt-1 text-[15px] text-[var(--color-text-secondary)]">
-              Balances first — scan what you&apos;re owed, what you owe, and what&apos;s scheduled.
-            </p>
-          </div>
-          <PrimaryButton href={`${BASE}/create`}>Create Split</PrimaryButton>
+        <PageHeader
+          eyebrow="SoFi Split"
+          title="Split Tracker"
+          subtitle="Balances first — what you're owed, what you owe, what's scheduled."
+          actions={<PrimaryButton href={`${BASE}/create`}>Create Split</PrimaryButton>}
+        />
+
+        <div className="mb-10 grid gap-8 border-b border-line pb-10 sm:grid-cols-3">
+          <Metric label="Owed to you" value={money(SUMMARY.owedToYouCents)} />
+          <Metric label="You owe" value={money(SUMMARY.youOweCents)} />
+          <Metric label="Scheduled" value={money(SUMMARY.scheduledCents)} />
         </div>
 
-        <div className="mb-6 grid gap-3 sm:grid-cols-3">
-          <SummaryCard
-            label="Owed to you"
-            cents={SUMMARY.owedToYouCents}
-            hint="Open payment requests"
-            tone="in"
-          />
-          <SummaryCard
-            label="You owe"
-            cents={SUMMARY.youOweCents}
-            hint="Includes upcoming shares"
-            tone="out"
-          />
-          <SummaryCard
-            label="Scheduled"
-            cents={SUMMARY.scheduledCents}
-            hint="Future obligations"
-            tone="future"
-          />
-        </div>
-
-        <div className="mb-4 flex flex-wrap gap-1 rounded-[12px] bg-white p-1 shadow-[var(--shadow-card)] ring-1 ring-[var(--color-border)]">
+        <div className="mb-6 flex flex-wrap gap-x-6 gap-y-2">
           {TABS.map((tab) => (
             <span
               key={tab.id}
               className={[
-                "cursor-default rounded-[10px] px-3 py-2 text-[13px] font-semibold",
+                "pb-1 text-xs font-medium uppercase tracking-[0.14em]",
                 tab.id === "all"
-                  ? "bg-[var(--color-background)] text-[var(--color-text-primary)]"
-                  : "text-[var(--color-text-secondary)]",
+                  ? "border-b-2 border-accent text-ink"
+                  : "text-muted",
               ].join(" ")}
             >
               {tab.label}
@@ -92,8 +72,8 @@ export default function OptionAHome() {
           ))}
         </div>
 
-        <div className="overflow-hidden rounded-[16px] bg-white shadow-[var(--shadow-card)] ring-1 ring-[var(--color-border)]">
-          <div className="grid grid-cols-[1fr_120px_120px_140px] gap-2 border-b border-[var(--color-border)] bg-[var(--color-background)] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-secondary)] max-md:hidden">
+        <div>
+          <div className="hidden grid-cols-[1fr_120px_120px_140px] gap-2 border-b border-line pb-2 text-xs uppercase tracking-wide text-muted md:grid">
             <span>Split</span>
             <span className="text-right">Your position</span>
             <span className="text-right">Remaining</span>
@@ -103,71 +83,46 @@ export default function OptionAHome() {
             <Link
               key={split.id}
               href={`${BASE}/detail/${split.id}`}
-              className="grid grid-cols-1 gap-2 border-b border-[var(--color-divider)] px-5 py-4 transition-colors hover:bg-[var(--color-background)] md:grid-cols-[1fr_120px_120px_140px] md:items-center"
+              className="grid grid-cols-1 gap-2 border-b border-line py-3.5 transition-colors duration-150 hover:bg-accent-soft/40 md:grid-cols-[1fr_120px_120px_140px] md:items-center"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="truncate text-[15px] font-bold">{split.title}</p>
+                  <p className="truncate text-sm font-semibold text-ink">
+                    {split.title}
+                  </p>
                   {split.isFuture ? <StatusPill tone="info">Future</StatusPill> : null}
                 </div>
-                <p className="mt-0.5 text-[13px] text-[var(--color-text-secondary)]">
-                  Total <Money cents={split.totalCents} /> · {split.participants.length} people
+                <p className="mt-0.5 text-xs text-muted">
+                  Total <Money cents={split.totalCents} /> · {split.participants.length}{" "}
+                  people
                   {split.dueDate ? ` · Due ${split.dueDate}` : ""}
                 </p>
               </div>
-              <p className="text-[15px] font-semibold md:text-right">
+              <p className="text-sm font-semibold md:text-right">
                 {split.owedToYouCents > 0 ? (
-                  <span className="text-[var(--color-success)]">
+                  <span className="text-accent">
                     +<Money cents={split.owedToYouCents} />
                   </span>
                 ) : split.youOweCents > 0 ? (
-                  <span className="text-[var(--color-warning)]">
+                  <span className="text-warn">
                     −<Money cents={split.youOweCents} />
                   </span>
                 ) : (
-                  <span className="text-[var(--color-text-secondary)]">—</span>
+                  <span className="text-muted">—</span>
                 )}
               </p>
-              <p className="money text-[15px] font-semibold md:text-right">
+              <p className="text-sm font-semibold tabular-nums md:text-right">
                 {money(split.remainingCents)}
               </p>
               <div className="md:text-right">
-                <StatusPill tone={statusTone(split.status)}>{statusLabel(split)}</StatusPill>
+                <StatusPill tone={statusTone(split.status)}>
+                  {statusLabel(split)}
+                </StatusPill>
               </div>
             </Link>
           ))}
         </div>
       </div>
     </MockupShell>
-  );
-}
-
-function SummaryCard({
-  label,
-  cents,
-  hint,
-  tone,
-}: {
-  label: string;
-  cents: number;
-  hint: string;
-  tone: "in" | "out" | "future";
-}) {
-  const accent =
-    tone === "in"
-      ? "border-l-[var(--color-success)]"
-      : tone === "out"
-        ? "border-l-[var(--color-warning)]"
-        : "border-l-[var(--color-link)]";
-  return (
-    <div
-      className={`rounded-[16px] border-l-4 bg-white p-5 shadow-[var(--shadow-card)] ring-1 ring-[var(--color-border)] ${accent}`}
-    >
-      <p className="text-[12px] font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
-        {label}
-      </p>
-      <p className="money mt-2 text-[28px] font-bold tracking-tight">{money(cents)}</p>
-      <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">{hint}</p>
-    </div>
   );
 }

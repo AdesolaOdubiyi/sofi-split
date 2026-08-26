@@ -7,6 +7,7 @@ import {
   SecondaryButton,
   StatusPill,
 } from "@/components/mockups/shared";
+import { Banner, CardTitle, Metric, PageHeader } from "@/components/ui";
 import { MOCK_SPLITS, person } from "@/lib/mockups/data";
 import { notFound } from "next/navigation";
 
@@ -22,80 +23,86 @@ export default async function OptionADetail({
   if (!split) notFound();
 
   return (
-    <MockupShell direction="a">
-      <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
+    <MockupShell>
+      <div className="mx-auto max-w-6xl px-6 py-8 lg:px-10 lg:py-12">
         <FlowNav base={BASE} current={`${BASE}/detail/${id}`} />
 
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-[28px] font-bold tracking-tight">{split.title}</h1>
-              {split.isFuture ? <StatusPill tone="info">Future</StatusPill> : null}
-              {split.status === "partial" ? (
-                <StatusPill tone="warning">Partially paid</StatusPill>
+        <PageHeader
+          eyebrow="Split event"
+          title={split.title}
+          subtitle={[
+            `Total $${(split.totalCents / 100).toFixed(2)}`,
+            split.dueDate ? `Due ${split.dueDate}` : null,
+            split.note,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          actions={
+            <>
+              <SecondaryButton href={BASE}>Back</SecondaryButton>
+              {split.needsAction ? (
+                <PrimaryButton href={`${BASE}/accept-future`}>
+                  Take action
+                </PrimaryButton>
               ) : null}
-              {split.status === "cancelled" ? (
-                <StatusPill tone="danger">Cancelled</StatusPill>
-              ) : null}
-            </div>
-            <p className="mt-1 text-[14px] text-[var(--color-text-secondary)]">
-              Total <Money cents={split.totalCents} />
-              {split.dueDate ? ` · Due ${split.dueDate}` : ""}
-              {split.note ? ` · ${split.note}` : ""}
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <SecondaryButton href={BASE}>Back</SecondaryButton>
-            {split.needsAction ? (
-              <PrimaryButton href={`${BASE}/accept-future`}>Take action</PrimaryButton>
-            ) : null}
-          </div>
+            </>
+          }
+        />
+
+        <div className="mb-4 flex flex-wrap gap-2">
+          {split.isFuture ? <StatusPill tone="info">Future</StatusPill> : null}
+          {split.status === "partial" ? (
+            <StatusPill tone="warning">Partially paid</StatusPill>
+          ) : null}
+          {split.status === "cancelled" ? (
+            <StatusPill tone="danger">Cancelled</StatusPill>
+          ) : null}
         </div>
 
         {split.id === "cava" && split.paidCents > 0 ? (
-          <div className="mb-4 flex flex-col gap-3 rounded-[16px] border border-[var(--color-success)]/30 bg-[var(--color-success-soft)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-[13px] font-bold text-[var(--color-success)]">
-                You received money back
+          <Banner kind="success">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p>
+                Jordan paid <Money cents={4650} className="font-semibold" />. Put it
+                in Checking, a Savings Vault, Invest, or Crypto — optional.
               </p>
-              <p className="mt-0.5 text-[14px] text-[var(--color-text-primary)]">
-                Jordan paid <Money cents={4650} />. Choose Checking, a Savings Vault,
-                Invest, or Crypto — optional SoFi money loop.
-              </p>
+              <PrimaryButton href={`${BASE}/grow`}>Put it to work</PrimaryButton>
             </div>
-            <PrimaryButton href={`${BASE}/grow`}>Put it to work</PrimaryButton>
-          </div>
+          </Banner>
         ) : null}
 
-        <div className="mb-4 grid gap-3 sm:grid-cols-3">
-          <Metric label="Paid" cents={split.paidCents} />
-          <Metric label="Remaining" cents={split.remainingCents} />
+        <div className="mb-10 grid gap-8 border-b border-line pb-10 sm:grid-cols-3">
+          <Metric label="Paid" value={<Money cents={split.paidCents} />} />
+          <Metric label="Remaining" value={<Money cents={split.remainingCents} />} />
           <Metric
             label={split.owedToYouCents > 0 ? "Owed to you" : "You owe"}
-            cents={split.owedToYouCents || split.youOweCents}
+            value={
+              <Money cents={split.owedToYouCents || split.youOweCents} />
+            }
           />
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-          <section className="rounded-[16px] bg-white p-5 shadow-[var(--shadow-card)] ring-1 ring-[var(--color-border)]">
-            <h2 className="text-[16px] font-bold">Participants</h2>
-            <ul className="mt-3 divide-y divide-[var(--color-divider)]">
+        <div className="grid gap-14 lg:grid-cols-[1.2fr_1fr]">
+          <section>
+            <CardTitle>Participants</CardTitle>
+            <ul>
               {split.participants.map((row) => {
                 const p = person(row.personId);
                 return (
-                  <li key={row.personId} className="flex items-center justify-between py-3">
+                  <li
+                    key={row.personId}
+                    className="flex items-center justify-between border-b border-line py-3.5"
+                  >
                     <div className="flex items-center gap-3">
                       <Avatar initials={p.initials} />
                       <div>
-                        <p className="text-[14px] font-semibold">{p.name}</p>
-                        <p className="text-[12px] text-[var(--color-text-secondary)]">
-                          {row.status}
-                        </p>
+                        <p className="text-sm font-semibold">{p.name}</p>
+                        <p className="text-xs text-muted">{row.status}</p>
                       </div>
                     </div>
                     <div className="text-right">
-                      <Money cents={row.owedCents} className="text-[14px] font-bold" />
-                      <p className="text-[12px] text-[var(--color-text-secondary)]">
+                      <Money cents={row.owedCents} className="text-sm font-semibold" />
+                      <p className="text-xs text-muted">
                         Paid <Money cents={row.paidCents} />
                       </p>
                     </div>
@@ -105,25 +112,20 @@ export default async function OptionADetail({
             </ul>
           </section>
 
-          <section className="rounded-[16px] bg-white p-5 shadow-[var(--shadow-card)] ring-1 ring-[var(--color-border)]">
-            <h2 className="text-[16px] font-bold">Activity history</h2>
-            <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">
+          <section>
+            <CardTitle>Activity history</CardTitle>
+            <p className="mb-6 text-sm text-muted">
               Immutable record — past actions are never erased.
             </p>
-            <ol className="mt-4 space-y-4">
-              {split.activity.map((event, i) => (
-                <li key={event.id} className="flex gap-3">
-                  <div className="flex flex-col items-center">
-                    <span className="mt-1 h-2.5 w-2.5 rounded-full bg-[var(--color-primary)]" />
-                    {i < split.activity.length - 1 ? (
-                      <span className="mt-1 w-px flex-1 bg-[var(--color-border)]" />
-                    ) : null}
-                  </div>
-                  <div className="pb-2">
-                    <p className="text-[13px] font-semibold text-[var(--color-text-secondary)]">
+            <ol>
+              {split.activity.map((event) => (
+                <li key={event.id} className="flex gap-4 border-b border-line py-3.5">
+                  <span className="mt-1.5 size-1.5 shrink-0 bg-accent" aria-hidden />
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-muted">
                       {event.at}
                     </p>
-                    <p className="mt-0.5 text-[14px] leading-snug">{event.text}</p>
+                    <p className="mt-1 text-sm leading-snug">{event.text}</p>
                   </div>
                 </li>
               ))}
@@ -132,18 +134,5 @@ export default async function OptionADetail({
         </div>
       </div>
     </MockupShell>
-  );
-}
-
-function Metric({ label, cents }: { label: string; cents: number }) {
-  return (
-    <div className="rounded-[16px] bg-white p-4 shadow-[var(--shadow-card)] ring-1 ring-[var(--color-border)]">
-      <p className="text-[12px] font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
-        {label}
-      </p>
-      <p className="money mt-1 text-[24px] font-bold">
-        <Money cents={cents} />
-      </p>
-    </div>
   );
 }

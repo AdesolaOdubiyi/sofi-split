@@ -6,15 +6,11 @@ import {
   SecondaryButton,
   StatusPill,
 } from "@/components/mockups/shared";
+import { CardTitle, PageHeader } from "@/components/ui";
 import { Bitcoin, Landmark, LineChart, PiggyBank, Wallet } from "lucide-react";
 
 const BASE = "/option-a";
 
-/**
- * Post-settlement "SoFi money loop" — shown to the member who just received
- * a reimbursement. Destinations map to real SoFi products:
- * Checking, Savings Vaults, Invest (Active Invest), Crypto.
- */
 const DESTINATIONS = [
   {
     id: "checking",
@@ -56,86 +52,77 @@ const DESTINATIONS = [
 export default function OptionAGrowPage() {
   return (
     <MockupShell>
-      <div className="mx-auto max-w-[720px] px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-3xl px-6 py-8 lg:px-10 lg:py-12">
         <FlowNav base={BASE} current={`${BASE}/grow`} />
 
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <StatusPill tone="success">Payment received</StatusPill>
-          <StatusPill tone="info">Optional · opt-in</StatusPill>
-        </div>
+        <PageHeader
+          eyebrow="Payment received · optional"
+          title="Jordan paid you back"
+          subtitle="Dinner at Cava · your share of the settlement just landed."
+        />
 
-        <h1 className="mt-3 text-[28px] font-bold tracking-tight">
-          Jordan paid you back
-        </h1>
-        <p className="mt-1 text-[15px] text-[var(--color-text-secondary)]">
-          Dinner at Cava · your share of the settlement just landed.
-        </p>
-
-        <div className="mt-5 rounded-[16px] border border-[var(--color-border)] bg-white p-5 shadow-[var(--shadow-card)]">
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
+        <div className="mb-10 border-b border-line pb-8">
+          <p className="text-xs uppercase tracking-[0.2em] text-muted">
             Amount received
           </p>
-          <p className="money mt-1 text-[40px] font-bold tracking-tight text-[var(--color-success)]">
+          <p className="mt-2 font-serif text-5xl text-accent">
             <Money cents={4650} />
           </p>
-          <p className="mt-2 text-[13px] leading-relaxed text-[var(--color-text-secondary)]">
+          <p className="mt-3 text-sm text-muted">
             Default destination is Checking. Choose where this money should go
             next — same products already in the SoFi app.
           </p>
         </div>
 
-        <h2 className="mt-8 text-[13px] font-bold uppercase tracking-wide text-[var(--color-text-secondary)]">
-          Put it to work
-        </h2>
-        <p className="mt-1 mb-4 text-[14px] text-[var(--color-text-secondary)]">
-          Inspired by SoFi&apos;s money loop: Savings Vaults, Invest, and Crypto
-          after you get paid — never required.
+        <CardTitle>Put it to work</CardTitle>
+        <p className="mb-6 -mt-4 text-sm text-muted">
+          SoFi money loop: Savings Vaults, Invest, and Crypto after you get paid —
+          never required.
         </p>
 
-        <div className="space-y-3">
+        <ul>
           {DESTINATIONS.map((dest) => {
             const Icon = dest.icon;
             return (
-              <button
-                key={dest.id}
-                type="button"
-                className={[
-                  "flex w-full items-start gap-3 rounded-[16px] bg-white p-4 text-left shadow-[var(--shadow-card)] ring-1 transition-shadow hover:shadow-md",
-                  dest.recommended
-                    ? "ring-2 ring-[var(--color-plus)]"
-                    : "ring-[var(--color-border)]",
-                ].join(" ")}
-              >
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-soft)] text-[var(--color-link)]">
-                  <Icon className="h-5 w-5" strokeWidth={1.75} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-[15px] font-bold">{dest.title}</span>
-                    {dest.recommended ? (
-                      <StatusPill tone="info">Suggested</StatusPill>
-                    ) : null}
+              <li key={dest.id}>
+                <button
+                  type="button"
+                  className={[
+                    "flex w-full items-start gap-3 border-b border-line py-3.5 text-left transition-colors duration-150 hover:bg-accent-soft/40",
+                    dest.recommended ? "bg-accent-soft/60" : "",
+                  ].join(" ")}
+                >
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center bg-accent-soft text-accent">
+                    <Icon className="h-5 w-5" strokeWidth={1.75} />
                   </span>
-                  <span className="mt-0.5 block text-[13px] text-[var(--color-text-secondary)]">
-                    {dest.subtitle}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold">{dest.title}</span>
+                      {dest.recommended ? (
+                        <StatusPill tone="info">Suggested</StatusPill>
+                      ) : null}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted">
+                      {dest.subtitle}
+                    </span>
                   </span>
-                </span>
-              </button>
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ul>
 
-        <div className="mt-6 flex flex-wrap gap-2">
+        <div className="mt-8 flex flex-wrap gap-2">
           <PrimaryButton href={`${BASE}/detail/cava`}>
             Confirm destination
           </PrimaryButton>
           <SecondaryButton href={BASE}>Skip for now</SecondaryButton>
         </div>
 
-        <p className="mt-6 text-[11px] leading-relaxed text-[var(--color-text-secondary)]">
+        <p className="mt-8 text-xs leading-relaxed text-muted">
           Mockup only. Investing and crypto involve risk and are not FDIC insured.
-          Savings APY and product availability follow SoFi&apos;s live offers;
-          this screen does not execute real transfers.
+          Savings APY follows SoFi&apos;s live offers; this screen does not execute
+          real transfers.
         </p>
       </div>
     </MockupShell>
