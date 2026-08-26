@@ -26,7 +26,14 @@ describe("demo persona resolution", () => {
     ).toBe("user_1");
   });
 
-  it("exposes all demo personas for the switcher", () => {
+  it("treats Maya external persona as cookie value but SoFi APIs fall back to Alex", () => {
+    expect(parsePersonaCookie("ext:maya")).toBe("ext:maya");
+    expect(
+      resolveUserIdFromCookieHeader(`${DEMO_PERSONA_COOKIE}=ext%3Amaya`),
+    ).toBe("user_1");
+  });
+
+  it("exposes seed users for the database", () => {
     expect(SEED_USERS.map((u) => u.id)).toEqual([
       "user_1",
       "user_2",

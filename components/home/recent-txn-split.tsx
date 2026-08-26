@@ -28,7 +28,7 @@ export function RecentTxnSplitEntry() {
               {DEMO_TRANSACTION.merchant}
             </p>
             <p className="mt-0.5 text-xs text-sofi-muted">
-              Today · {money(DEMO_TRANSACTION.totalCents)} · receipt ready
+              Today · {money(DEMO_TRANSACTION.totalCents)} · from Checking
             </p>
           </div>
           <Link

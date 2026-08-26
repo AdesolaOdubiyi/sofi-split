@@ -64,7 +64,7 @@ export function SofiHeader() {
         <SofiLogo />
 
         <nav
-          className="hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto lg:flex"
+          className="hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden lg:flex"
           aria-label="Primary"
         >
           {NAV_ITEMS.map((item) => {

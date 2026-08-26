@@ -26,26 +26,63 @@ function demoAssignees(): AssigneesMap {
 }
 
 /**
- * Judge story — Act 1 (Alex):
- * Empty canvas → one tap loads Cava dinner with Jordan + Maya assigned → Send.
+ * Simulates: member picks a recent Checking purchase → receipt + friends
+ * prefilled → review/tweak assignments → send payment requests.
  */
 export default function SplitCreatePage() {
   const router = useRouter();
-  const [ready, setReady] = useState(false);
   const [assignees, setAssignees] = useState<AssigneesMap>(demoAssignees);
   const [note, setNote] = useState(DEMO_TRANSACTION.note);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const preview = useMemo(() => {
-    if (!ready) {
-      return { shares: {} as Record<string, number>, totalCents: 0, ok: false };
+    const keys = DEMO_FRIENDS.map((f) => f.key);
+    const emptyShares = Object.fromEntries(keys.map((k) => [k, 0])) as Record<
+      string,
+      number
+    >;
+
+    const assignedItems = DEMO_TRANSACTION.items.filter(
+      (item) => (assignees[item.id] ?? []).length > 0,
+    );
+    const everyAssigned =
+      assignedItems.length === DEMO_TRANSACTION.items.length;
+
+    if (assignedItems.length === 0) {
+      return {
+        shares: emptyShares,
+        totalCents: 0,
+        ok: false,
+        missing: DEMO_TRANSACTION.items.length,
+      };
     }
+
     try {
-      const keys = DEMO_FRIENDS.map((f) => f.key);
       const idMap = new Map<string, string>(keys.map((k, i) => [k, `p${i}`]));
+      const fullItemSubtotal = DEMO_TRANSACTION.items.reduce(
+        (s, i) => s + i.amountCents,
+        0,
+      );
+      const assignedSubtotal = assignedItems.reduce(
+        (s, i) => s + i.amountCents,
+        0,
+      );
+      // Preview: scale tax/tip to the assigned portion so totals stay sensible
+      // while some items are still unassigned.
+      const taxCents = everyAssigned
+        ? DEMO_TRANSACTION.taxCents
+        : Math.round(
+            (DEMO_TRANSACTION.taxCents * assignedSubtotal) / fullItemSubtotal,
+          );
+      const tipCents = everyAssigned
+        ? DEMO_TRANSACTION.tipCents
+        : Math.round(
+            (DEMO_TRANSACTION.tipCents * assignedSubtotal) / fullItemSubtotal,
+          );
+
       const result = allocateSplitShares({
-        items: DEMO_TRANSACTION.items.map((item) => ({
+        items: assignedItems.map((item) => ({
           description: item.description,
           amountCents: item.amountCents,
           assignedParticipantIds: (assignees[item.id] ?? []).map(
@@ -53,32 +90,30 @@ export default function SplitCreatePage() {
           ),
         })),
         participantIds: keys.map((k) => idMap.get(k)!),
-        taxCents: DEMO_TRANSACTION.taxCents,
-        tipCents: DEMO_TRANSACTION.tipCents,
+        taxCents,
+        tipCents,
       });
-      const shares: Record<string, number> = {};
+
+      const shares: Record<string, number> = { ...emptyShares };
       keys.forEach((k, i) => {
         shares[k] = result.shares[i]?.amountCents ?? 0;
       });
-      const everyAssigned = DEMO_TRANSACTION.items.every(
-        (item) => (assignees[item.id] ?? []).length > 0,
-      );
+
       return {
         shares,
         totalCents: result.totalCents,
         ok: everyAssigned && result.totalCents === DEMO_TRANSACTION.totalCents,
+        missing: DEMO_TRANSACTION.items.length - assignedItems.length,
       };
     } catch {
-      return { shares: {} as Record<string, number>, totalCents: 0, ok: false };
+      return {
+        shares: emptyShares,
+        totalCents: 0,
+        ok: false,
+        missing: DEMO_TRANSACTION.items.length - assignedItems.length,
+      };
     }
-  }, [assignees, ready]);
-
-  function startDinner() {
-    setAssignees(demoAssignees());
-    setNote(DEMO_TRANSACTION.note);
-    setReady(true);
-    setError(null);
-  }
+  }, [assignees]);
 
   function toggleAssignee(itemId: string, key: string) {
     setAssignees((prev) => {
@@ -139,42 +174,15 @@ export default function SplitCreatePage() {
     }
   }
 
-  if (!ready) {
-    return (
-      <SplitShell>
-        <div className="mx-auto max-w-xl px-6 py-12 lg:px-10">
-          <PageHeader
-            title="New split"
-            subtitle="Split a purchase with friends on SoFi."
-          />
-          <Card>
-            <p className="text-sm font-semibold">{DEMO_TRANSACTION.merchant}</p>
-            <p className="mt-1 text-sm text-muted">
-              <Money cents={DEMO_TRANSACTION.totalCents} /> · Jordan (SoFi) and
-              Maya (invite link)
-            </p>
-            <div className="mt-6">
-              <PrimaryButton type="button" className="w-full" onClick={startDinner}>
-                Start this split
-              </PrimaryButton>
-            </div>
-          </Card>
-        </div>
-      </SplitShell>
-    );
-  }
-
   return (
     <SplitShell>
       <div className="mx-auto max-w-6xl px-6 py-8 lg:px-10 lg:py-12">
         <PageHeader
           title={DEMO_TRANSACTION.title}
-          subtitle={`${DEMO_TRANSACTION.merchant} · confirm who’s on each item, then send.`}
+          subtitle={`From Checking · ${DEMO_TRANSACTION.merchant} · confirm who’s on each item, then send.`}
           actions={
             <>
-              <SecondaryButton type="button" onClick={() => setReady(false)}>
-                Back
-              </SecondaryButton>
+              <SecondaryButton href="/split">Cancel</SecondaryButton>
               <PrimaryButton
                 type="button"
                 disabled={!preview.ok || busy}
@@ -186,13 +194,27 @@ export default function SplitCreatePage() {
           }
         />
 
+        <p className="mb-6 text-sm text-muted">
+          Pulled from your recent Checking activity. Tax and tip are split
+          automatically; tweak who ordered what if you want.
+        </p>
+
         {error ? <Banner kind="error">{error}</Banner> : null}
+        {preview.missing > 0 ? (
+          <Banner kind="warning">
+            Assign someone to every item before sending ({preview.missing} left).
+            Shares update as you tap names.
+          </Banner>
+        ) : null}
 
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <Card>
-            <CardTitle>Items</CardTitle>
+            <CardTitle>Receipt items</CardTitle>
             <ul>
-              {DEMO_TRANSACTION.items.map((item, i) => (
+              {DEMO_TRANSACTION.items.map((item, i) => {
+                const assigned = assignees[item.id] ?? [];
+                const needsPerson = assigned.length === 0;
+                return (
                 <li
                   key={item.id}
                   className={[
@@ -203,7 +225,14 @@ export default function SplitCreatePage() {
                   ].join(" ")}
                 >
                   <div className="flex justify-between gap-3">
-                    <p className="text-sm font-semibold">{item.description}</p>
+                    <p className="text-sm font-semibold">
+                      {item.description}
+                      {needsPerson ? (
+                        <span className="ml-2 text-xs font-semibold text-warn">
+                          Needs someone
+                        </span>
+                      ) : null}
+                    </p>
                     <Money
                       cents={item.amountCents}
                       className="text-sm font-semibold"
@@ -211,7 +240,7 @@ export default function SplitCreatePage() {
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {DEMO_FRIENDS.map((f) => {
-                      const on = (assignees[item.id] ?? []).includes(f.key);
+                      const on = assigned.includes(f.key);
                       return (
                         <button
                           key={f.key}
@@ -231,7 +260,8 @@ export default function SplitCreatePage() {
                     })}
                   </div>
                 </li>
-              ))}
+                );
+              })}
             </ul>
             <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
               <div className="flex justify-between rounded-xl bg-paper px-3 py-2.5">

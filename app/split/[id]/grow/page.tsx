@@ -136,9 +136,9 @@ export default function GrowPage() {
     <SplitShell>
       <div className="mx-auto max-w-3xl px-6 py-8 lg:px-10 lg:py-12">
         <PageHeader
-          eyebrow="Payment received · optional"
-          title="Put it to work"
-          subtitle={`${split.title} · choose where this reimbursement should go.`}
+          eyebrow="Money received"
+          title="Where should it go?"
+          subtitle={`${split.title} · SoFi lets you route reimbursements into Checking, Vaults, Invest, or Crypto.`}
         />
         {error ? <Banner kind="error">{error}</Banner> : null}
         <Card className="mb-6">

@@ -1,7 +1,7 @@
 "use client";
 
 import type { TrackerView, SplitEvent, PayoutMethod } from "@/domain/split/types";
-import type { SeedUserId } from "@/infrastructure/auth/current-user";
+import type { DemoPersonaId } from "@/infrastructure/auth/current-user";
 
 async function parseJson<T>(res: Response): Promise<T> {
   const data = await res.json();
@@ -70,7 +70,7 @@ export async function setGrowDestinationApi(
   return parseJson(res);
 }
 
-export async function setDemoPersona(userId: SeedUserId): Promise<void> {
+export async function setDemoPersona(userId: DemoPersonaId): Promise<void> {
   const res = await fetch("/api/demo/persona", {
     method: "POST",
     credentials: "include",
@@ -78,6 +78,25 @@ export async function setDemoPersona(userId: SeedUserId): Promise<void> {
     body: JSON.stringify({ userId }),
   });
   await parseJson(res);
+}
+
+export type MayaInboxItem = {
+  splitId: string;
+  title: string;
+  note: string | null;
+  amountOwedCents: number;
+  amountPaidCents: number;
+  status: string;
+  token: string;
+  needsPay: boolean;
+};
+
+export async function fetchMayaInbox(): Promise<{ items: MayaInboxItem[] }> {
+  const res = await fetch("/api/demo/maya-inbox", {
+    credentials: "include",
+    cache: "no-store",
+  });
+  return parseJson(res);
 }
 
 export async function resetDemoApi(): Promise<void> {

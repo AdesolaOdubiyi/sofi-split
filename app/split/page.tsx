@@ -5,12 +5,23 @@ import Link from "next/link";
 import { SplitShell, PrimaryButton, SecondaryButton } from "@/components/split/shell";
 import { Money, StatusPill } from "@/components/split/bits";
 import { Card, Metric, PageHeader, Banner } from "@/components/ui";
-import { fetchTracker, resetDemoApi } from "@/lib/api/client";
+import {
+  fetchMayaInbox,
+  fetchTracker,
+  resetDemoApi,
+  type MayaInboxItem,
+} from "@/lib/api/client";
 import type { TrackerEntry, TrackerView } from "@/domain/split/types";
 import {
   ParticipantStatus,
   SplitEventStatus,
 } from "@/domain/split/types";
+import {
+  DEMO_PERSONA_COOKIE,
+  EXTERNAL_MAYA_REF,
+  isDemoPersonaId,
+  type DemoPersonaId,
+} from "@/infrastructure/auth/current-user";
 
 type TabId = "all" | "owedToYou" | "youOwe" | "settled";
 
@@ -20,6 +31,18 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "youOwe", label: "You owe" },
   { id: "settled", label: "Settled" },
 ];
+
+function readPersona(): DemoPersonaId {
+  if (typeof document === "undefined") return "user_1";
+  const match = document.cookie
+    .split(";")
+    .map((c) => c.trim())
+    .find((c) => c.startsWith(`${DEMO_PERSONA_COOKIE}=`));
+  const raw = match
+    ? decodeURIComponent(match.split("=").slice(1).join("="))
+    : "";
+  return isDemoPersonaId(raw) ? raw : "user_1";
+}
 
 function statusTone(entry: TrackerEntry) {
   if (entry.status === SplitEventStatus.SETTLED) return "success" as const;
@@ -50,17 +73,30 @@ function flatten(tracker: TrackerView): TrackerEntry[] {
 }
 
 export default function SplitTrackerPage() {
+  const [persona, setPersona] = useState<DemoPersonaId>("user_1");
   const [tracker, setTracker] = useState<TrackerView | null>(null);
+  const [mayaItems, setMayaItems] = useState<MayaInboxItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>("all");
   const [loading, setLoading] = useState(true);
   const [resetting, setResetting] = useState(false);
 
+  const isMaya = persona === EXTERNAL_MAYA_REF;
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
+    const who = readPersona();
+    setPersona(who);
     try {
-      setTracker(await fetchTracker());
+      if (who === EXTERNAL_MAYA_REF) {
+        const inbox = await fetchMayaInbox();
+        setMayaItems(inbox.items);
+        setTracker(null);
+      } else {
+        setTracker(await fetchTracker());
+        setMayaItems([]);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load");
     } finally {
@@ -90,12 +126,84 @@ export default function SplitTrackerPage() {
     setResetting(true);
     try {
       await resetDemoApi();
-      await setDemoPersonaSafe();
+      await fetch("/api/demo/persona", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: "user_1" }),
+      });
       window.location.href = "/split";
     } catch (e) {
       setError(e instanceof Error ? e.message : "Reset failed");
       setResetting(false);
     }
+  }
+
+  if (isMaya) {
+    return (
+      <SplitShell>
+        <div className="mx-auto max-w-3xl px-6 py-8 lg:px-10 lg:py-12">
+          <PageHeader
+            title="Payment requests"
+            subtitle="You’re viewing as Maya — not on SoFi yet. Pay with a bank or card."
+          />
+          {error ? <Banner kind="error">{error}</Banner> : null}
+          <Card className="!p-0 overflow-hidden">
+            {loading ? (
+              <p className="px-5 py-10 text-center text-sm text-muted">
+                Loading…
+              </p>
+            ) : mayaItems.length === 0 ? (
+              <div className="px-5 py-12 text-center">
+                <p className="text-base font-semibold">No requests yet</p>
+                <p className="mt-2 text-sm text-muted">
+                  Switch to Alex, send a dinner split that includes Maya, then
+                  come back here.
+                </p>
+              </div>
+            ) : (
+              mayaItems.map((item, i) => (
+                <Link
+                  key={item.token}
+                  href={`/split/external-pay/${item.token}`}
+                  className={[
+                    "flex items-center justify-between gap-4 px-5 py-4 hover:bg-accent-soft/50",
+                    i < mayaItems.length - 1 ? "border-b border-line" : "",
+                  ].join(" ")}
+                >
+                  <div>
+                    <p className="text-sm font-semibold">{item.title}</p>
+                    <p className="mt-0.5 text-xs text-muted">
+                      {item.needsPay ? "Alex asked you to pay" : "Paid"}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <Money
+                      cents={item.amountOwedCents}
+                      className="text-sm font-semibold"
+                    />
+                    <div className="mt-1">
+                      <StatusPill tone={item.needsPay ? "warning" : "success"}>
+                        {item.needsPay ? "Pay now" : "Paid"}
+                      </StatusPill>
+                    </div>
+                  </div>
+                </Link>
+              ))
+            )}
+          </Card>
+          <div className="mt-8 flex justify-center">
+            <SecondaryButton
+              type="button"
+              disabled={resetting}
+              onClick={startOver}
+            >
+              {resetting ? "Resetting…" : "Start over"}
+            </SecondaryButton>
+          </div>
+        </div>
+      </SplitShell>
+    );
   }
 
   return (
@@ -217,17 +325,4 @@ export default function SplitTrackerPage() {
       </div>
     </SplitShell>
   );
-}
-
-async function setDemoPersonaSafe() {
-  try {
-    await fetch("/api/demo/persona", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId: "user_1" }),
-    });
-  } catch {
-    /* ignore */
-  }
 }

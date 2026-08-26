@@ -1,14 +1,14 @@
 import { z } from "zod";
 import {
   DEMO_PERSONA_COOKIE,
-  isSeedUserId,
-  SEED_USERS,
+  isDemoPersonaId,
+  STORY_PERSONAS,
 } from "@/infrastructure/auth/current-user";
 import { jsonOk, mapDomainError } from "@/app/api/_lib/http";
 import { NextResponse } from "next/server";
 
 export async function GET() {
-  return jsonOk({ users: SEED_USERS });
+  return jsonOk({ personas: STORY_PERSONAS });
 }
 
 const bodySchema = z.object({
@@ -18,16 +18,14 @@ const bodySchema = z.object({
 export async function POST(request: Request) {
   try {
     const body = bodySchema.parse(await request.json());
-    if (!isSeedUserId(body.userId)) {
+    if (!isDemoPersonaId(body.userId)) {
       return NextResponse.json(
         { error: "Unknown demo persona" },
         { status: 400 },
       );
     }
-    const response = jsonOk({
-      userId: body.userId,
-      user: SEED_USERS.find((u) => u.id === body.userId),
-    });
+    const persona = STORY_PERSONAS.find((p) => p.id === body.userId)!;
+    const response = jsonOk({ userId: body.userId, persona });
     response.cookies.set(DEMO_PERSONA_COOKIE, body.userId, {
       path: "/",
       sameSite: "lax",

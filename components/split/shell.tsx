@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { PrimaryButton, SecondaryButton } from "@/components/ui";
+import {
+  DEMO_PERSONA_COOKIE,
+  EXTERNAL_MAYA_REF,
+  isDemoPersonaId,
+} from "@/infrastructure/auth/current-user";
 
 function pillClass(active: boolean) {
   return [
@@ -21,6 +27,19 @@ export function SplitShell({
   hideChrome?: boolean;
 }) {
   const pathname = usePathname();
+  const [isMaya, setIsMaya] = useState(false);
+
+  useEffect(() => {
+    const match = document.cookie
+      .split(";")
+      .map((c) => c.trim())
+      .find((c) => c.startsWith(`${DEMO_PERSONA_COOKIE}=`));
+    const raw = match
+      ? decodeURIComponent(match.split("=").slice(1).join("="))
+      : "";
+    setIsMaya(isDemoPersonaId(raw) && raw === EXTERNAL_MAYA_REF);
+  }, [pathname]);
+
   if (hideChrome) return <>{children}</>;
 
   const onTracker =
@@ -37,9 +56,11 @@ export function SplitShell({
             <Link href="/split" className={pillClass(onTracker)}>
               Tracker
             </Link>
-            <Link href="/split/create" className={pillClass(onCreate)}>
-              New split
-            </Link>
+            {!isMaya ? (
+              <Link href="/split/create" className={pillClass(onCreate)}>
+                New split
+              </Link>
+            ) : null}
           </div>
         </div>
       </div>

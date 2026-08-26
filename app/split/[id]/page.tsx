@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { SplitShell, PrimaryButton, SecondaryButton } from "@/components/split/shell";
 import { Avatar, Money } from "@/components/split/bits";
 import { Banner, Card, CardTitle, Metric, PageHeader } from "@/components/ui";
@@ -9,8 +9,9 @@ import { fetchSplit } from "@/lib/api/client";
 import { encodeExternalPayToken } from "@/lib/external-pay-token";
 import {
   DEMO_PERSONA_COOKIE,
+  EXTERNAL_MAYA_REF,
   getSeedUser,
-  isSeedUserId,
+  isDemoPersonaId,
 } from "@/infrastructure/auth/current-user";
 import {
   AuditAction,
@@ -25,8 +26,10 @@ function currentPersona(): string {
     .split(";")
     .map((c) => c.trim())
     .find((c) => c.startsWith(`${DEMO_PERSONA_COOKIE}=`));
-  const value = match?.split("=")[1];
-  return value && isSeedUserId(value) ? value : "user_1";
+  const raw = match
+    ? decodeURIComponent(match.split("=").slice(1).join("="))
+    : "";
+  return isDemoPersonaId(raw) ? raw : "user_1";
 }
 
 function initialsFor(userId: string | null, external: string | null) {
@@ -34,13 +37,13 @@ function initialsFor(userId: string | null, external: string | null) {
     const u = getSeedUser(userId);
     return u.initials;
   }
-  if (external) return external.slice(0, 2).toUpperCase().replace(":", "");
+  if (external === EXTERNAL_MAYA_REF) return "MN";
   return "?";
 }
 
 function nameFor(userId: string | null, external: string | null) {
   if (userId) return getSeedUser(userId).name;
-  if (external === "ext:maya") return "Maya";
+  if (external === EXTERNAL_MAYA_REF) return "Maya";
   return external ?? "Guest";
 }
 
@@ -58,6 +61,7 @@ function statusHuman(status: string) {
 
 function DetailInner() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const [split, setSplit] = useState<SplitEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [persona, setPersona] = useState("user_1");
@@ -76,11 +80,26 @@ function DetailInner() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (!split || persona !== EXTERNAL_MAYA_REF) return;
+    const maya = split.participants.find(
+      (p) => p.externalContactRef === EXTERNAL_MAYA_REF,
+    );
+    if (!maya) return;
+    router.replace(
+      `/split/external-pay/${encodeExternalPayToken(split.id, maya.id)}`,
+    );
+  }, [split, persona, router]);
+
   if (error) {
     return <Banner kind="error">{error}</Banner>;
   }
   if (!split) {
     return <p className="text-sm text-muted">Loading split…</p>;
+  }
+
+  if (persona === EXTERNAL_MAYA_REF) {
+    return <p className="text-sm text-muted">Opening Maya’s pay experience…</p>;
   }
 
   const paid = split.participants.reduce((s, p) => s + p.amountPaidCents, 0);
@@ -91,23 +110,16 @@ function DetailInner() {
   const growAudit = split.auditEvents?.find(
     (a) => a.action === AuditAction.GROW_DESTINATION_SELECTED,
   );
+  const allPaid = remaining === 0 && paid > 0;
   const canGrow = persona === split.creatorId && paid > 0 && !growAudit;
+  const waitingOnPeople = split.participants.some(
+    (p) => p.status === ParticipantStatus.AWAITING_ACCEPTANCE,
+  );
 
   const me = split.participants.find((p) => p.userId === persona);
   const needsMyAccept =
     me?.status === ParticipantStatus.AWAITING_ACCEPTANCE;
-  const acceptHref = split.dueDate
-    ? `/split/${split.id}/accept-future`
-    : `/split/${split.id}/accept`;
-
-  const externalLinks = split.participants
-    .filter((p) => p.externalContactRef && !p.userId)
-    .map((p) => ({
-      ref: p.externalContactRef!,
-      token: encodeExternalPayToken(split.id, p.id),
-      status: p.status,
-      owed: p.amountOwedCents,
-    }));
+  const acceptHref = `/split/${split.id}/accept`;
 
   return (
     <>
@@ -124,50 +136,45 @@ function DetailInner() {
             ) : null}
             {canGrow ? (
               <PrimaryButton href={`/split/${split.id}/grow`}>
-                Put money to work
+                {allPaid ? "Route your money" : "Put money to work"}
               </PrimaryButton>
             ) : null}
           </>
         }
       />
 
-      {split.participants.some(
-        (p) => p.status === ParticipantStatus.AWAITING_ACCEPTANCE,
-      ) ? (
+      {waitingOnPeople && persona === split.creatorId ? (
         <Banner kind="success">
           <p className="font-semibold">Requests sent</p>
           <p className="mt-1">
-            Next: switch to <strong>Jordan</strong> to pay, or open Maya&apos;s
-            invite link.
+            Switch <strong>Viewing as</strong> to <strong>Jordan</strong> (SoFi)
+            or <strong>Maya</strong> (not on SoFi) to pay from their side.
           </p>
-          {externalLinks.find(
-            (l) => l.status === ParticipantStatus.AWAITING_ACCEPTANCE,
-          ) ? (
-            <div className="mt-3">
-              <PrimaryButton
-                href={`/split/external-pay/${
-                  externalLinks.find(
-                    (l) => l.status === ParticipantStatus.AWAITING_ACCEPTANCE,
-                  )!.token
-                }`}
-              >
-                Maya&apos;s pay link
-              </PrimaryButton>
-            </div>
-          ) : null}
         </Banner>
       ) : null}
 
       {canGrow ? (
         <Banner kind="success">
-          Jordan paid you. Choose where the money goes — Checking, Vault, Invest,
-          or Crypto.
+          <p className="font-semibold">
+            {allPaid
+              ? "Everyone paid you back"
+              : "Money landed in your Split"}
+          </p>
+          <p className="mt-1">
+            As a SoFi member, choose where it goes next — Checking, Savings
+            Vault, Invest, or Crypto.
+          </p>
+          <div className="mt-3">
+            <PrimaryButton href={`/split/${split.id}/grow`}>
+              Choose destination
+            </PrimaryButton>
+          </div>
         </Banner>
       ) : null}
 
       {growAudit ? (
         <Banner kind="success">
-          Saved to <strong>{String(growAudit.metadata.payoutMethod)}</strong>
+          Routed to <strong>{String(growAudit.metadata.payoutMethod)}</strong>
         </Banner>
       ) : null}
 
