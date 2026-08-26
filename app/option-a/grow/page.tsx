@@ -71,14 +71,14 @@ export default function OptionAGrowPage() {
           Dinner at Cava · your share of the settlement just landed.
         </p>
 
-        <div className="mt-5 rounded-[16px] bg-[var(--color-hero)] p-5 text-white">
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-white/80">
+        <div className="mt-5 rounded-[16px] border border-[var(--color-border)] bg-white p-5 shadow-[var(--shadow-card)]">
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
             Amount received
           </p>
-          <p className="money mt-1 text-[40px] font-bold tracking-tight">
+          <p className="money mt-1 text-[40px] font-bold tracking-tight text-[var(--color-success)]">
             <Money cents={4650} />
           </p>
-          <p className="mt-2 text-[13px] text-white/90">
+          <p className="mt-2 text-[13px] leading-relaxed text-[var(--color-text-secondary)]">
             Default destination is Checking. Choose where this money should go
             next — same products already in the SoFi app.
           </p>
