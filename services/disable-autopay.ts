@@ -43,6 +43,8 @@ export async function disableAutopay(
     ? ParticipantStatus.AWAITING_PAYMENT
     : ParticipantStatus.SCHEDULED_MANUAL;
 
+  if (participant.status === nextStatus) return split;
+
   assertParticipantTransition(participant.status, nextStatus);
 
   participant.status = nextStatus;

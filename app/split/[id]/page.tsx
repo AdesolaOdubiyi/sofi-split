@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { SplitShell, PrimaryButton, SecondaryButton } from "@/components/split/shell";
 import { Avatar, Money } from "@/components/split/bits";
 import { Banner, Card, CardTitle, Metric, PageHeader } from "@/components/ui";
-import { fetchSplit } from "@/lib/api/client";
+import { cancelSplitApi, disableAutopayApi, fetchSplit } from "@/lib/api/client";
 import { encodeExternalPayToken } from "@/lib/external-pay-token";
 import {
   DEMO_PERSONA_COOKIE,
@@ -16,6 +16,7 @@ import {
 import {
   AuditAction,
   ParticipantStatus,
+  SplitEventStatus,
   type SplitEvent,
 } from "@/domain/split/types";
 import { Suspense } from "react";
@@ -65,6 +66,9 @@ function DetailInner() {
   const [split, setSplit] = useState<SplitEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [persona, setPersona] = useState("user_1");
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [disablingAutopay, setDisablingAutopay] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -121,6 +125,43 @@ function DetailInner() {
     me?.status === ParticipantStatus.AWAITING_ACCEPTANCE;
   const acceptHref = `/split/${split.id}/accept`;
 
+  const canCancelFuture =
+    persona === split.creatorId &&
+    split.dueDate != null &&
+    split.status !== SplitEventStatus.SETTLED &&
+    split.status !== SplitEventStatus.CANCELLED &&
+    !split.participants.some((p) => p.status === ParticipantStatus.SETTLED);
+
+  const myAutoPay =
+    me?.status === ParticipantStatus.SCHEDULED_AUTO ? me : undefined;
+
+  async function cancelFutureSplit() {
+    setCancelling(true);
+    setError(null);
+    try {
+      await cancelSplitApi(split!.id);
+      setConfirmingCancel(false);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not cancel");
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  async function disableMyAutopay() {
+    setDisablingAutopay(true);
+    setError(null);
+    try {
+      await disableAutopayApi(split!.id);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not disable Auto-Pay");
+    } finally {
+      setDisablingAutopay(false);
+    }
+  }
+
   return (
     <>
       <PageHeader
@@ -134,6 +175,23 @@ function DetailInner() {
             {needsMyAccept ? (
               <PrimaryButton href={acceptHref}>Accept &amp; Pay</PrimaryButton>
             ) : null}
+            {myAutoPay ? (
+              <SecondaryButton
+                type="button"
+                disabled={disablingAutopay}
+                onClick={disableMyAutopay}
+              >
+                {disablingAutopay ? "Disabling…" : "Disable Auto-Pay"}
+              </SecondaryButton>
+            ) : null}
+            {canCancelFuture ? (
+              <SecondaryButton
+                type="button"
+                onClick={() => setConfirmingCancel(true)}
+              >
+                Cancel future split
+              </SecondaryButton>
+            ) : null}
             {canGrow ? (
               <PrimaryButton href={`/split/${split.id}/grow`}>
                 {allPaid ? "Route your money" : "Put money to work"}
@@ -142,6 +200,32 @@ function DetailInner() {
           </>
         }
       />
+
+      {confirmingCancel ? (
+        <Banner kind="warning">
+          <p className="font-semibold">Cancel this future split?</p>
+          <p className="mt-1">
+            This invalidates any Auto-Pay authorization and notifies everyone.
+            The split and its history stay visible, marked Cancelled.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <SecondaryButton
+              type="button"
+              disabled={cancelling}
+              onClick={() => setConfirmingCancel(false)}
+            >
+              Keep it
+            </SecondaryButton>
+            <PrimaryButton
+              type="button"
+              disabled={cancelling}
+              onClick={cancelFutureSplit}
+            >
+              {cancelling ? "Cancelling…" : "Yes, cancel split"}
+            </PrimaryButton>
+          </div>
+        </Banner>
+      ) : null}
 
       {waitingOnPeople && persona === split.creatorId ? (
         <Banner kind="success">

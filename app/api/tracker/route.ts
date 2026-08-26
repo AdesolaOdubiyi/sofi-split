@@ -6,7 +6,7 @@ import { jsonOk, mapDomainError } from "@/app/api/_lib/http";
 export async function GET(request: Request) {
   try {
     const userId = resolveUserIdFromRequest(request);
-    const { repo } = createBackend();
+    const { repo } = await createBackend();
     const tracker = await getTracker(repo, userId);
     return jsonOk(tracker);
   } catch (error) {

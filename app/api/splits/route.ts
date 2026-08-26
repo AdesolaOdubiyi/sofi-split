@@ -39,7 +39,7 @@ const createSplitSchema = z.object({
 export async function POST(request: Request) {
   try {
     const body = createSplitSchema.parse(await request.json());
-    const { repo, notifications } = createBackend();
+    const { repo, notifications } = await createBackend();
     const split = await createSplit(repo, notifications, {
       creatorId: resolveUserIdFromRequest(request),
       title: body.title,

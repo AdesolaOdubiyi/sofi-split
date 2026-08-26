@@ -15,7 +15,7 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
     const body = schema.parse(await request.json().catch(() => ({})));
-    const { repo, notifications } = createBackend();
+    const { repo, notifications } = await createBackend();
     const split = await disableAutopay(repo, notifications, {
       splitId: id,
       participantUserId: body.participantUserId ?? resolveUserIdFromRequest(request),

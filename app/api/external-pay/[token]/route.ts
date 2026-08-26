@@ -13,7 +13,7 @@ export async function GET(_request: Request, context: RouteContext) {
     if (!decoded) {
       return NextResponse.json({ error: "Invalid pay link" }, { status: 400 });
     }
-    const { repo } = createBackend();
+    const { repo } = await createBackend();
     const split = await repo.getSplitById(decoded.splitId);
     if (!split) throw new SplitNotFoundError(decoded.splitId);
     const participant = split.participants.find(

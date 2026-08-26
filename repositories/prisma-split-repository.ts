@@ -1,3 +1,4 @@
+import { configureDatabaseUrl } from "@/infrastructure/ensure-demo-db";
 import { PrismaClient } from "@prisma/client";
 import type {
   AuditEvent,
@@ -20,6 +21,8 @@ import type {
   SplitRepository,
 } from "@/repositories/split-repository";
 
+configureDatabaseUrl();
+
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
 export const prisma =
@@ -28,9 +31,8 @@ export const prisma =
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
-}
+// Reuse client across hot reloads and Vercel isolate invocations
+globalForPrisma.prisma = prisma;
 
 function parseJsonArray(value: string): string[] {
   try {

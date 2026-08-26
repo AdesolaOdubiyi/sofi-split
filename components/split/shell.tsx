@@ -45,7 +45,8 @@ export function SplitShell({
   const onTracker =
     pathname === "/split" ||
     (pathname.startsWith("/split/") && !pathname.startsWith("/split/create"));
-  const onCreate = pathname.startsWith("/split/create");
+  const onCreateFuture = pathname.startsWith("/split/create-future");
+  const onCreate = pathname.startsWith("/split/create") && !onCreateFuture;
 
   return (
     <div className="min-h-[calc(100vh-56px)] bg-paper text-ink">
@@ -59,6 +60,14 @@ export function SplitShell({
             {!isMaya ? (
               <Link href="/split/create" className={pillClass(onCreate)}>
                 New split
+              </Link>
+            ) : null}
+            {!isMaya ? (
+              <Link
+                href="/split/create-future"
+                className={pillClass(onCreateFuture)}
+              >
+                Future split
               </Link>
             ) : null}
           </div>

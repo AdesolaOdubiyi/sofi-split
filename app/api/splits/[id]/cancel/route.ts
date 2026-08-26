@@ -8,7 +8,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 export async function POST(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
-    const { repo, notifications } = createBackend();
+    const { repo, notifications } = await createBackend();
     const split = await cancelSplit(repo, notifications, {
       splitId: id,
       actorId: resolveUserIdFromRequest(request),

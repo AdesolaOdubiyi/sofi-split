@@ -15,7 +15,7 @@ export async function POST(_request: Request, context: RouteContext) {
     if (!decoded) {
       return NextResponse.json({ error: "Invalid pay link" }, { status: 400 });
     }
-    const { repo, payments, notifications } = createBackend();
+    const { repo, payments, notifications } = await createBackend();
     const split = await repo.getSplitById(decoded.splitId);
     if (!split) {
       return NextResponse.json({ error: "Split not found" }, { status: 404 });

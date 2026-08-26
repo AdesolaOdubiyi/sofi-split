@@ -17,7 +17,7 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
     const body = paySchema.parse(await request.json());
-    const { repo, payments, notifications } = createBackend();
+    const { repo, payments, notifications } = await createBackend();
     const split = await paySplit(repo, payments, notifications, {
       splitId: id,
       participantUserId: body.participantUserId ?? resolveUserIdFromRequest(request),

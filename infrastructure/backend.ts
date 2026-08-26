@@ -3,15 +3,17 @@ import { createMockPaymentGateway } from "@/infrastructure/payments/mock-payment
 import { createMockNotificationService } from "@/infrastructure/notifications/mock-notification-service";
 import { createPrismaSplitRepository } from "@/repositories/prisma-split-repository";
 import { prisma } from "@/repositories/prisma-split-repository";
+import { ensureDemoDatabase } from "@/infrastructure/ensure-demo-db";
 
-export function createBackend() {
+export async function createBackend() {
+  await ensureDemoDatabase(prisma);
   const repo = createPrismaSplitRepository(prisma);
   const payments = createMockPaymentGateway();
   const notifications = createMockNotificationService();
   return { repo, payments, notifications, prisma };
 }
 
-export type Backend = ReturnType<typeof createBackend>;
+export type Backend = Awaited<ReturnType<typeof createBackend>>;
 
 export { prisma };
 export type { PrismaClient };

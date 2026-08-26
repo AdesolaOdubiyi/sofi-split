@@ -15,7 +15,7 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
     const body = schema.parse(await request.json());
-    const { repo } = createBackend();
+    const { repo } = await createBackend();
     const split = await setGrowDestination(repo, {
       splitId: id,
       creatorId: resolveUserIdFromRequest(request),

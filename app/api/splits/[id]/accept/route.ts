@@ -20,11 +20,11 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
     const body = acceptSchema.parse(await request.json().catch(() => ({})));
-    const { repo, payments, notifications } = createBackend();
+    const { repo, payments, notifications } = await createBackend();
     const split = await acceptSplit(repo, payments, notifications, {
       splitId: id,
       participantUserId: body.participantId
-        ? body.participantUserId
+        ? undefined
         : (body.participantUserId ?? resolveUserIdFromRequest(request)),
       participantId: body.participantId,
       paymentMode: body.paymentMode,

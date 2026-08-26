@@ -9,7 +9,7 @@ import { ParticipantStatus } from "@/domain/split/types";
  */
 export async function GET() {
   try {
-    const { repo, prisma } = createBackend();
+    const { repo, prisma } = await createBackend();
     const rows = await prisma.participant.findMany({
       where: { externalContactRef: EXTERNAL_MAYA_REF },
       select: { id: true, splitEventId: true },

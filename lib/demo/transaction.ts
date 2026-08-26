@@ -50,8 +50,7 @@ export const DEMO_FUTURE = {
   dueDateIso: "2026-10-15T17:00:00.000Z",
   note: "SoHo loft — split evenly",
   receiptImageRef: "/receipts/airbnb-nyc.png",
-  participantUserIds: ["user_2", "user_3", "user_4"] as const,
-  shareCentsEach: 30000,
+  shareCentsEach: 45000,
 } as const;
 
 export const DEMO_FRIENDS = [

@@ -57,6 +57,16 @@ export async function cancelSplitApi(id: string): Promise<SplitEvent> {
   return parseJson(res);
 }
 
+export async function disableAutopayApi(id: string): Promise<SplitEvent> {
+  const res = await fetch(`/api/splits/${id}/disable-autopay`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({}),
+  });
+  return parseJson(res);
+}
+
 export async function setGrowDestinationApi(
   id: string,
   payoutMethod: PayoutMethod,

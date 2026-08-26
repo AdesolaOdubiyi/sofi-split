@@ -25,7 +25,7 @@ const patchSchema = z.object({
 export async function GET(_request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
-    const { repo } = createBackend();
+    const { repo } = await createBackend();
     const split = await repo.getSplitById(id);
     if (!split) throw new SplitNotFoundError(id);
     return jsonOk(split);
@@ -38,7 +38,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
     const body = patchSchema.parse(await request.json());
-    const { repo, notifications } = createBackend();
+    const { repo, notifications } = await createBackend();
     const split = await updateSplit(repo, notifications, {
       splitId: id,
       actorId: resolveUserIdFromRequest(request),

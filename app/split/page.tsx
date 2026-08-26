@@ -23,13 +23,15 @@ import {
   type DemoPersonaId,
 } from "@/infrastructure/auth/current-user";
 
-type TabId = "all" | "owedToYou" | "youOwe" | "settled";
+type TabId = "all" | "owedToYou" | "youOwe" | "scheduled" | "settled" | "cancelledOrDisputed";
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "all", label: "All" },
   { id: "owedToYou", label: "Owed to you" },
   { id: "youOwe", label: "You owe" },
+  { id: "scheduled", label: "Scheduled" },
   { id: "settled", label: "Settled" },
+  { id: "cancelledOrDisputed", label: "Cancelled" },
 ];
 
 function readPersona(): DemoPersonaId {
