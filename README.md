@@ -1,36 +1,98 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# sofi-split
 
-## Getting Started
+Interactive demo of SoFi Split: track shared expenses, collect from SoFi members and external contacts, accept future splits with Auto-Pay, and route received funds to Grow.
 
-First, run the development server:
+**Live:** https://sofi-split.vercel.app  
+**Repo:** https://github.com/AdesolaOdubiyi/sofi-split
+
+## Stack
+
+| Layer | Tech |
+| --- | --- |
+| App | Next.js 16 (App Router), React 19, Tailwind 4 |
+| API | Route handlers under `app/api/` |
+| Data | Prisma + SQLite |
+| Validation | Zod |
+| Tests | Vitest |
+
+## Run Locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Create `.env` in the project root:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```env
+DATABASE_URL="file:./dev.db"
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run db:migrate
+npm run dev
+```
 
-## Learn More
+Open http://localhost:3000 and go to **Split** (or `/split`).
 
-To learn more about Next.js, take a look at the following resources:
+First API call creates the database and seeds demo personas if the `User` table is empty.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm test
+npm run typecheck
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Demo Personas
 
-## Deploy on Vercel
+Switch persona from the control in the top-right of the app.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Persona | Role |
+| --- | --- |
+| Alex | SoFi host — creates splits, receives reimbursement, uses Grow |
+| Jordan | SoFi member — accepts and pays from Checking |
+| Maya | Not on SoFi — pays via external bank/card link |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Demo Flows
+
+| Flow | Path | Summary |
+| --- | --- | --- |
+| Immediate split | `/split/create` | Split a Checking purchase (Cava dinner) among Alex, Jordan, and Maya |
+| Future split | `/split/create-future` | Schedule an Airbnb split with a due date and Auto-Pay |
+| Accept & pay | `/split/[id]/accept` | Jordan accepts and pays their share |
+| External pay | `/split/external-pay/[token]` | Maya pays without a SoFi account |
+| Grow | `/split/[id]/grow` | Alex routes received funds to Invest, Savings, etc. |
+| Tracker | `/split` | Owed to you / You owe / Scheduled / Settled |
+
+Use **Start over** on the tracker to wipe splits and reset personas.
+
+## Environment Variables
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes (local) | SQLite path, e.g. `file:./dev.db` |
+| `VERCEL` | Set by Vercel | Switches SQLite to `/tmp/sofi-split.db` |
+
+On Vercel, `vercel.json` sets `DATABASE_URL=file:/tmp/sofi-split.db`. Schema and personas are applied on first request. Split data lives in `/tmp` and may reset when a serverless instance recycles.
+
+## Project Layout
+
+```
+app/split/          Product UI (tracker, create, detail, accept, grow, external pay)
+app/api/            REST handlers (splits, tracker, demo, external-pay)
+services/           Domain logic (create, accept, pay, cancel, grow, …)
+domain/split/       Types and allocation math
+repositories/       Prisma + in-memory persistence
+infrastructure/     Auth personas, payments/notifications mocks, DB bootstrap
+prisma/             Schema, migrations, seed script
+test/               Vitest suites
+```
+
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Dev server |
+| `npm run build` | Production build |
+| `npm test` | Run tests |
+| `npm run db:migrate` | Apply migrations |
+| `npm run db:seed` | Wipe splits and re-seed personas |
+| `npm run db:reset` | Migrate reset + seed |
